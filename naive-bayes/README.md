@@ -21,6 +21,8 @@ Rafael Cobo: responsável pela predição paralela (predict) com `broadcast` e l
 
 ## Cronograma (19/11 a 28/11)
 
+### Opção 1: divisão em paralelo
+
 | Dia | Data | Etapa | Guilherme Costanzi | Rafael Cobo |
 | :---: | :---: | :--- | :--- | :--- |
 | 1 | 19/11 | Revisão da literatura | Estudar a formulação do Naive Bayes (log-probabilidades e suavização) e mapeamento para Pair-RDDs (`reduceByKey`/`aggregateByKey`). | Estudar uso de `broadcast` em Spark para modelos pequenos e particionamento de inferência sem shuffle. |
@@ -33,6 +35,23 @@ Rafael Cobo: responsável pela predição paralela (predict) com `broadcast` e l
 | 8 | 26/11 | Gráficos e análise | Analisar o comportamento de tempo, balanceamento de carga e gargalos de shuffle nos dois datasets. | Gerar os gráficos (tamanho do dataset por tempo de execução) para os dois datasets. |
 | 9 | 27/11 | Ajustes e conferência | Revisar o código, verificar se há gargalos ou erros de medição e ajustar se necessário. | Reexecutar medições pontuais caso haja divergência nos gráficos e validar a saída final com a outra dupla. |
 | 10 | 28/11 | Revisão final | Testar compilação (`sbt`) e execução do zero e preencher os comandos de setup neste README. | Preencher a declaração de uso de IA e validar os scripts de reprodução. |
+
+### Opção 2: divisão sequencial (por entrega de etapa)
+
+Mesmo escopo da Opção 1, mas agrupado em dois blocos contínuos: Guilherme Costanzi executa da revisão da literatura e preparação base até o algoritmo paralelo validado (Dias 1 a 5), e Rafael Cobo continua a partir daí com a geração dos incrementos dos dados, scripts de automação, experimentos na máquina de referência, gráficos, ajustes e fechamento (Dias 6 a 10).
+
+| Dia | Data | Responsável | Etapa e entrega |
+| :---: | :---: | :--- | :--- |
+| 1 | 19/11 | Guilherme Costanzi | Revisão da literatura (Chu et al., 2006; Meng et al., 2016): formulação do Naive Bayes, Pair-RDDs (`reduceByKey`/`aggregateByKey`), `broadcast`, DAG/Lazy Evaluation (`cache()`/`persist()`) e granularidade de partições. |
+| 2 | 20/11 | Guilherme Costanzi | Setup do projeto `sbt` (base `AulaSparkDemo`, Scala 2.12.18 / Spark 3.5.0 / `local[k]`), validação/geração dos 2 datasets (`Dados/`) e alinhamento do formato de entrada/saída com a dupla da Regressão Logística. |
+| 3 | 21/11 | Guilherme Costanzi | Criar a `trait` de interface comum, `case class` dos dados e implementar o baseline sequencial (`fit` e `predict` em coleções Scala) validando o formato padrão de saída. |
+| 4 | 22/11 | Guilherme Costanzi | Implementar o treinamento paralelo (`fit` em Pair-RDDs com `reduceByKey`/`aggregateByKey` e tratamento de suavização/variância zero) e a predição paralela (`predict` com `broadcast` e log-probabilidades). |
+| 5 | 23/11 | Guilherme Costanzi | Integrar `fit` e `predict` na `trait` comum, isolar a medição de tempo com `cache()` e validar o código paralelo contra o baseline sequencial nos dois datasets. |
+| 6 | 24/11 | Rafael Cobo | Gerar/preparar os incrementos graduais dos 2 datasets (10k a 150k pontos, mínimo 5 pontos) a partir de `Dados/` e criar os scripts de execução em lote. |
+| 7 | 25/11 | Rafael Cobo | Executar os testes oficiais de escalabilidade para o Dataset 1 e o Dataset 2 na mesma máquina física (mesmos cores em `local[k]`, memória da JVM fixa e processos isolados) e salvar os tempos em CSV. |
+| 8 | 26/11 | Rafael Cobo | Gerar os gráficos (tamanho do dataset por tempo de execução) para os dois datasets e registrar a análise de balanceamento de carga e gargalos de shuffle. |
+| 9 | 27/11 | Rafael Cobo | Conferir os resultados, reexecutar medições pontuais caso haja divergência nos gráficos e validar a saída final junto à outra dupla. |
+| 10 | 28/11 | Rafael Cobo | Testar compilação (`sbt`) e execução do zero, validar os scripts de reprodução, atualizar comandos de setup e preencher a declaração de uso de IA neste README. |
 
 ## Como compilar e executar (preencher até 28/11)
 
