@@ -1,0 +1,64 @@
+# Naive Bayes Paralelo em Scala
+
+Projeto da disciplina de Computação Escalável (Ciência de Dados e Inteligência Artificial - UEL, Prof.ª Larissa C. Shimomura).
+
+O grupo (4 pessoas) implementa dois algoritmos de classificação sob a mesma interface e os mesmos dois datasets. Este repositório cobre a parte da dupla responsável pelo Naive Bayes em Scala (2.12.18) com Apache Spark (3.5.0): Guilherme Costanzi e Rafael Cobo. O prazo de conclusão do código, scripts e experimentos é 28/11 (relatório em 30/11 e apresentação em 04/12).
+
+## Paralelização com base no conteúdo da disciplina
+
+A implementação segue o modelo funcional em Scala (`val`, `case class`, `trait` e funções *higher-order*) sobre Spark (`SparkSession` com RDDs e Pair-RDDs), conforme visto em aula:
+
+1. Decomposição de dados e interface: os dados são divididos por decomposição de dados entre as partições do RDD, controlando a granularidade (número de partições adequado aos cores) para manter balanceamento de carga sem overhead excessivo. Uma `trait` define o contrato único de execução e saída compatível com o outro algoritmo do grupo, e as instâncias/estatísticas usam `case class`.
+2. Treinamento (fit) com Pair-RDDs: cada partição mapeia os registros para pares chave-valor `(classe, estatisticasLocais)` usando `map`. A agregação é feita com `reduceByKey` ou `aggregateByKey` para combinar resultados localmente antes do shuffle pela rede, evitando o custo de `groupByKey`.
+3. Predição (predict) com Broadcast: como a tabela de probabilidades treinada é pequena, ela é enviada aos Executors via `broadcast` (conforme visto na Aula 12) para evitar shuffle. Cada partição aplica `map` usando log-probabilidades para evitar underflow numérico.
+4. Lazy Evaluation e medição de tempo: como o Spark monta um DAG e só executa transformações quando há uma ação, os dados carregados são mantidos em memória com `cache()`/`persist()` antes de iniciar o cronômetro. A medição cobre apenas as transformações e a ação final do algoritmo, excluindo leitura inicial de arquivo e inicialização da `SparkSession`.
+
+## Divisão da dupla
+
+Guilherme Costanzi: responsável pelo treinamento paralelo (fit) com Pair-RDDs (`reduceByKey`/`aggregateByKey`), definição da `trait` de interface comum e controle da medição de tempo (isolando `SparkSession` e leitura inicial com `cache()`).
+
+Rafael Cobo: responsável pela predição paralela (predict) com `broadcast` e log-probabilidades, alinhamento e preparação dos dois datasets (10k a 150k pontos) com a outra dupla, scripts de execução em lote e geração dos gráficos.
+
+## Cronograma (19/11 a 28/11)
+
+### Opção 1: divisão em paralelo
+
+| Dia | Data | Etapa | Guilherme Costanzi | Rafael Cobo |
+| :---: | :---: | :--- | :--- | :--- |
+| 1 | 19/11 | Revisão da literatura | Estudar a formulação do Naive Bayes (log-probabilidades e suavização) e mapeamento para Pair-RDDs (`reduceByKey`/`aggregateByKey`). | Estudar uso de `broadcast` em Spark para modelos pequenos e particionamento de inferência sem shuffle. |
+| 2 | 20/11 | Revisão da literatura e setup | Revisar DAG, Lazy Evaluation (`cache()`/`persist()`), granularidade de partições e montar projeto sbt com base no `AulaSparkDemo` (Scala 2.12.18 / Spark 3.5.0). | Alinhar os 2 datasets (10k a 150k pontos) e o formato de entrada/saída com a outra dupla e configurar o ambiente de execução (`local[k]`). |
+| 3 | 21/11 | Baseline e interface | Criar a `trait` da interface comum, as `case class` dos dados e o treinamento sequencial em coleções Scala (`map`/`groupBy`). | Criar a predição sequencial em coleções Scala como referência e validar o formato padrão de saída. |
+| 4 | 22/11 | Implementação paralela (parte 1) | Implementar o mapeamento de treino em Pair-RDDs e o cálculo local das estatísticas por partição. | Preparar os incrementos dos 2 datasets (10k a 150k pontos) e iniciar a função predict sobre RDD. |
+| 5 | 23/11 | Implementação paralela (parte 2) | Implementar a redução com `reduceByKey`/`aggregateByKey` e tratar casos de borda (suavização/variância zero). | Concluir o predict com `broadcast` do modelo e criar os scripts para rodar os incrementos em lote. |
+| 6 | 24/11 | Integração e validação | Integrar o fit na `trait` comum, aplicar `cache()` antes da medição e validar as estatísticas contra o baseline sequencial. | Integrar o predict, rodar nos dois datasets e confirmar que as predições batem com o baseline sequencial. |
+| 7 | 25/11 | Testes de escalabilidade | Executar os testes finais para o Dataset 1 na máquina de referência (mesmos cores em `local[k]`, memória da JVM e sem processos em segundo plano). | Executar os testes finais para o Dataset 2 na mesma máquina de referência e salvar os tempos em CSV. |
+| 8 | 26/11 | Gráficos e análise | Analisar o comportamento de tempo, balanceamento de carga e gargalos de shuffle nos dois datasets. | Gerar os gráficos (tamanho do dataset por tempo de execução) para os dois datasets. |
+| 9 | 27/11 | Ajustes e conferência | Revisar o código, verificar se há gargalos ou erros de medição e ajustar se necessário. | Reexecutar medições pontuais caso haja divergência nos gráficos e validar a saída final com a outra dupla. |
+| 10 | 28/11 | Revisão final | Testar compilação (`sbt`) e execução do zero e preencher os comandos de setup neste README. | Preencher a declaração de uso de IA e validar os scripts de reprodução. |
+
+### Opção 2: divisão sequencial (por entrega de etapa)
+
+Mesmo escopo da Opção 1, mas agrupado em dois blocos contínuos: Guilherme Costanzi executa da revisão da literatura e preparação base até o algoritmo paralelo validado (Dias 1 a 5), e Rafael Cobo continua a partir daí com a geração dos incrementos dos dados, scripts de automação, experimentos na máquina de referência, gráficos, ajustes e fechamento (Dias 6 a 10).
+
+| Dia | Data | Responsável | Etapa e entrega |
+| :---: | :---: | :--- | :--- |
+| 1 | 19/11 | Guilherme Costanzi | Revisão da literatura (Chu et al., 2006; Meng et al., 2016): formulação do Naive Bayes, Pair-RDDs (`reduceByKey`/`aggregateByKey`), `broadcast`, DAG/Lazy Evaluation (`cache()`/`persist()`) e granularidade de partições. |
+| 2 | 20/11 | Guilherme Costanzi | Setup do projeto `sbt` (base `AulaSparkDemo`, Scala 2.12.18 / Spark 3.5.0 / `local[k]`), validação/geração dos 2 datasets (`Dados/`) e alinhamento do formato de entrada/saída com a dupla da Regressão Logística. |
+| 3 | 21/11 | Guilherme Costanzi | Criar a `trait` de interface comum, `case class` dos dados e implementar o baseline sequencial (`fit` e `predict` em coleções Scala) validando o formato padrão de saída. |
+| 4 | 22/11 | Guilherme Costanzi | Implementar o treinamento paralelo (`fit` em Pair-RDDs com `reduceByKey`/`aggregateByKey` e tratamento de suavização/variância zero) e a predição paralela (`predict` com `broadcast` e log-probabilidades). |
+| 5 | 23/11 | Guilherme Costanzi | Integrar `fit` e `predict` na `trait` comum, isolar a medição de tempo com `cache()` e validar o código paralelo contra o baseline sequencial nos dois datasets. |
+| 6 | 24/11 | Rafael Cobo | Gerar/preparar os incrementos graduais dos 2 datasets (10k a 150k pontos, mínimo 5 pontos) a partir de `Dados/` e criar os scripts de execução em lote. |
+| 7 | 25/11 | Rafael Cobo | Executar os testes oficiais de escalabilidade para o Dataset 1 e o Dataset 2 na mesma máquina física (mesmos cores em `local[k]`, memória da JVM fixa e processos isolados) e salvar os tempos em CSV. |
+| 8 | 26/11 | Rafael Cobo | Gerar os gráficos (tamanho do dataset por tempo de execução) para os dois datasets e registrar a análise de balanceamento de carga e gargalos de shuffle. |
+| 9 | 27/11 | Rafael Cobo | Conferir os resultados, reexecutar medições pontuais caso haja divergência nos gráficos e validar a saída final junto à outra dupla. |
+| 10 | 28/11 | Rafael Cobo | Testar compilação (`sbt`) e execução do zero, validar os scripts de reprodução, atualizar comandos de setup e preencher a declaração de uso de IA neste README. |
+
+## Como compilar e executar (preencher até 28/11)
+
+Stack base (conforme `Materiais Referência/AulaSparkDemo.zip`): Scala 2.12.18, Apache Spark 3.5.0 (`spark-sql`) e sbt.
+
+Registrar aqui o modo de execução do Spark (`local[k]` ou Docker Master/Worker), comandos de build/execução, quantidade de cores e memória da JVM usados nos testes e o comando para rodar os scripts de escalabilidade.
+
+## Declaração de uso de IA (preencher até 28/11)
+
+Conforme a Seção 5.1 das instruções da disciplina, o uso de IA não é permitido na lógica paralela do algoritmo, apenas para leitura/escrita inicial de arquivos, setup de ambiente/Docker e scripts de testes e gráficos. Ao final do dia 28/11, registrar aqui se foi utilizada e em quais arquivos.
