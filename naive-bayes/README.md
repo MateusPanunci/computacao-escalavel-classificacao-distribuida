@@ -86,7 +86,18 @@ Arquitetura em módulos separados a partir de um contrato congelado (`Contrato.s
 
 Stack base (conforme `Materiais Referência/AulaSparkDemo.zip`): Scala 2.12.18, Apache Spark 3.5.0 (`spark-sql`) e sbt.
 
-Registrar aqui o modo de execução do Spark (`local[k]` ou Docker Master/Worker), comandos de build/execução, quantidade de cores e memória da JVM usados nos testes e o comando para rodar os scripts de escalabilidade.
+Pré-requisitos: JDK 17 e sbt 1.9+ no `PATH` (o sbt baixa Scala e Spark sozinho na primeira compilação). Todos os comandos abaixo são rodados dentro de `naive-bayes/`.
+
+- `build.sbt`: Scala 2.12.18, Spark 3.5.0 (`spark-sql`) e `slf4j-simple`. Também compila os arquivos de `io-e-contrato/` (`Contrato.scala` e `IOUtils.scala`) junto com `src/main/scala/`, sem precisar movê-los.
+- `sbt run` roda numa JVM separada (`fork`), com memória fixa de 2 GB (`-Xms2g -Xmx2g`) e as flags `--add-opens` que o Spark precisa no Java 17.
+
+```bash
+sbt compile                                 # compila tudo
+sbt "runMain VerificarAmbiente"             # teste de ambiente: sobe o Spark em local[*] e lê 10k linhas de Dados/
+sbt "runMain VerificarAmbiente 4"           # o mesmo, em local[4]
+```
+
+Ainda falta registrar aqui: o número de cores (`local[k]`) e a memória usados nos testes oficiais e o comando dos scripts de escalabilidade.
 
 ## Declaração de uso de IA (preencher até 28/11)
 
