@@ -15,36 +15,26 @@ A implementação segue o modelo funcional em Scala (`val`, `case class`, `trait
 
 ## Divisão da dupla
 
-Guilherme Costanzi: responsável pelo treinamento sequencial e paralelo (`NaiveBayesFit.scala`, Pair-RDDs com `reduceByKey`), pelo `RunnerBenchmark.scala` e pelo controle da medição de tempo (isolando `SparkSession` e leitura inicial com `cache()`). Define o `Contrato.scala` junto com Rafael.
+Guilherme Costanzi: responsável pelo treinamento paralelo (fit) com Pair-RDDs (`reduceByKey`/`aggregateByKey`), definição da `trait` de interface comum e controle da medição de tempo (isolando `SparkSession` e leitura inicial com `cache()`).
 
-Rafael Cobo: responsável pela predição sequencial e paralela (`NaiveBayesPredict.scala`, com `broadcast` e log-probabilidades), pela leitura e fatiamento dos dois datasets (`IOUtils.scala`, 10k a 150k pontos), pelos scripts de execução em lote e pela geração dos gráficos. Define o `Contrato.scala` junto com Guilherme.
+Rafael Cobo: responsável pela predição paralela (predict) com `broadcast` e log-probabilidades, alinhamento e preparação dos dois datasets (10k a 150k pontos) com a outra dupla, scripts de execução em lote e geração dos gráficos.
 
 ## Cronograma (19/11 a 28/11)
 
-### Opção 1: desenvolvimento paralelo e desacoplado por módulos (recomendada)
+### Opção 1: divisão em paralelo
 
-Para que ninguém precise esperar o colega terminar uma função e não haja conflitos de merge, a dupla congela no início um arquivo pequeno de contrato (`Contrato.scala`) e cada um trabalha em arquivos próprios. Como a saída do `fit` e a entrada do `predict` são a mesma `case class ModeloNB`, o `predict` pode ser desenvolvido e testado desde o início com um `ModeloNB` mockado, usando os parâmetros teóricos dos datasets (ver `Dados/README.md`).
-
-| Arquivo / módulo | Responsável | Escopo |
-| :--- | :--- | :--- |
-| `src/main/scala/Contrato.scala` | Dupla (congelado) | `case class Ponto(features: Array[Double], label: Int)`, `case class EstatisticasClasse(...)`, `case class ModeloNB(...)` e a `trait Classificador`. Definido no início e não alterado depois. |
-| `src/main/scala/NaiveBayesFit.scala` | Guilherme Costanzi | Treinamento sequencial (`groupBy`/`mapValues`) e paralelo (`map` para Pair-RDD + `reduceByKey`), com cálculo de média, variância e suavização. |
-| `src/main/scala/NaiveBayesPredict.scala` | Rafael Cobo | Predição sequencial e paralela (`sc.broadcast(modelo)` e log-verossimilhança Gaussiana, sem shuffle) e cálculo de acurácia. |
-| `src/main/scala/RunnerBenchmark.scala` | Guilherme Costanzi | `main` que inicializa a `SparkSession`, aplica `cache()` + `count()` antes do cronômetro, chama `fit` e `predict` e registra o tempo isolado. |
-| `src/main/scala/IOUtils.scala` + `scripts/` | Rafael Cobo | Leitura dos CSVs de `Dados/`, fatias incrementais (10k a 150k), split treino/teste, escrita dos resultados em CSV, script de execução em lote e script Python dos gráficos. |
-
-| Dia | Data | Etapa | Guilherme Costanzi (`NaiveBayesFit` e `RunnerBenchmark`) | Rafael Cobo (`NaiveBayesPredict`, `IOUtils` e `scripts/`) |
+| Dia | Data | Etapa | Guilherme Costanzi | Rafael Cobo |
 | :---: | :---: | :--- | :--- | :--- |
-| 1 | 19/11 | Revisão e contrato | Estudar a formulação em *summation form* (Chu et al., 2006) e Pair-RDDs; definir com Rafael as `case class` (`Ponto`, `ModeloNB`) e a `trait` em `Contrato.scala`. | Estudar inferência com `broadcast` (Aula 12) e log-probabilidades; definir com Guilherme o `Contrato.scala` e alinhar a interface com a outra dupla. |
-| 2 | 20/11 | Setup e I/O | Configurar o projeto sbt (`build.sbt`, Scala 2.12.18, Spark 3.5.0, base `AulaSparkDemo`) e estruturar `NaiveBayesFit.scala`. | Implementar `IOUtils.scala` (leitura dos CSVs de `Dados/`, fatias de 10k a 150k e split treino/teste). |
-| 3 | 21/11 | Baseline sequencial | Implementar `fitSequencial` com coleções Scala (`groupBy`/`mapValues`) como gabarito. | Implementar `predictSequencial` com um `ModeloNB` mockado (parâmetros teóricos) e o cálculo de acurácia. |
-| 4 | 22/11 | Spark (parte 1) | Mapear `RDD[Ponto]` para Pair-RDD `(label, (contagem, somaX, somaX2))`. | Enviar o `ModeloNB` via `sc.broadcast` e implementar a log-verossimilhança Gaussiana ponto a ponto. |
-| 5 | 23/11 | Spark (parte 2) | Concluir `fitParalelo` com `reduceByKey`, calcular `(μ, σ² + ε)` no Driver e testar isoladamente. | Concluir `predictParalelo` (`rdd.map` com o broadcast, sem shuffle), testar com o modelo mockado e criar o script de execução em lote (10k a 150k). |
-| 6 | 24/11 | União e validação | Criar `RunnerBenchmark.scala` unindo `fit` e `predict`, com leitura e `SparkSession` fora do cronômetro (`cache()` + `count()`). | Validar nos 2 datasets que `fitParalelo` + `predictParalelo` batem com o baseline sequencial (parâmetros iguais com tolerância numérica, ex.: `1e-9`, e predições idênticas). |
-| 7 | 25/11 | Testes de escalabilidade | Rodar a bateria oficial do Dataset 1 (`dataset_normal.csv`, 10k a 150k) na máquina de referência (`local[k]` e JVM fixos, processos isolados). | Rodar a bateria oficial do Dataset 2 (`dataset_exponencial.csv`, 10k a 150k) na mesma máquina e consolidar os CSVs de tempo. |
-| 8 | 26/11 | Gráficos e análise | Analisar tempo, decomposição de dados, granularidade de partições, balanceamento de carga e custo de shuffle vs. broadcast. | Gerar os gráficos (tamanho do dataset por tempo de execução) dos dois datasets, junto com os resultados da Regressão Logística. |
-| 9 | 27/11 | Ajustes e conferência | Revisar o código, liberar memória (`unpersist`) e verificar gargalos ou ruídos de medição. | Reexecutar medições pontuais em caso de divergência e validar a saída final com a outra dupla. |
-| 10 | 28/11 | Revisão final | Testar compilação (`sbt`) e execução do zero e preencher as instruções de setup e execução neste README. | Preencher a declaração de uso de IA, validar os scripts de reprodução e organizar os insumos para o relatório de 30/11. |
+| 1 | 19/11 | Revisão da literatura | Estudar a formulação do Naive Bayes (log-probabilidades e suavização) e mapeamento para Pair-RDDs (`reduceByKey`/`aggregateByKey`). | Estudar uso de `broadcast` em Spark para modelos pequenos e particionamento de inferência sem shuffle. |
+| 2 | 20/11 | Revisão da literatura e setup | Revisar DAG, Lazy Evaluation (`cache()`/`persist()`), granularidade de partições e montar projeto sbt com base no `AulaSparkDemo` (Scala 2.12.18 / Spark 3.5.0). | Alinhar os 2 datasets (10k a 150k pontos) e o formato de entrada/saída com a outra dupla e configurar o ambiente de execução (`local[k]`). |
+| 3 | 21/11 | Baseline e interface | Criar a `trait` da interface comum, as `case class` dos dados e o treinamento sequencial em coleções Scala (`map`/`groupBy`). | Criar a predição sequencial em coleções Scala como referência e validar o formato padrão de saída. |
+| 4 | 22/11 | Implementação paralela (parte 1) | Implementar o mapeamento de treino em Pair-RDDs e o cálculo local das estatísticas por partição. | Preparar os incrementos dos 2 datasets (10k a 150k pontos) e iniciar a função predict sobre RDD. |
+| 5 | 23/11 | Implementação paralela (parte 2) | Implementar a redução com `reduceByKey`/`aggregateByKey` e tratar casos de borda (suavização/variância zero). | Concluir o predict com `broadcast` do modelo e criar os scripts para rodar os incrementos em lote. |
+| 6 | 24/11 | Integração e validação | Integrar o fit na `trait` comum, aplicar `cache()` antes da medição e validar as estatísticas contra o baseline sequencial. | Integrar o predict, rodar nos dois datasets e confirmar que as predições batem com o baseline sequencial. |
+| 7 | 25/11 | Testes de escalabilidade | Executar os testes finais para o Dataset 1 na máquina de referência (mesmos cores em `local[k]`, memória da JVM e sem processos em segundo plano). | Executar os testes finais para o Dataset 2 na mesma máquina de referência e salvar os tempos em CSV. |
+| 8 | 26/11 | Gráficos e análise | Analisar o comportamento de tempo, balanceamento de carga e gargalos de shuffle nos dois datasets. | Gerar os gráficos (tamanho do dataset por tempo de execução) para os dois datasets. |
+| 9 | 27/11 | Ajustes e conferência | Revisar o código, verificar se há gargalos ou erros de medição e ajustar se necessário. | Reexecutar medições pontuais caso haja divergência nos gráficos e validar a saída final com a outra dupla. |
+| 10 | 28/11 | Revisão final | Testar compilação (`sbt`) e execução do zero e preencher os comandos de setup neste README. | Preencher a declaração de uso de IA e validar os scripts de reprodução. |
 
 ### Opção 2: divisão sequencial (por entrega de etapa)
 
@@ -62,6 +52,35 @@ Mesmo escopo da Opção 1, mas agrupado em dois blocos contínuos: Guilherme Cos
 | 8 | 26/11 | Rafael Cobo | Gerar os gráficos (tamanho do dataset por tempo de execução) para os dois datasets e registrar a análise de balanceamento de carga e gargalos de shuffle. |
 | 9 | 27/11 | Rafael Cobo | Conferir os resultados, reexecutar medições pontuais caso haja divergência nos gráficos e validar a saída final junto à outra dupla. |
 | 10 | 28/11 | Rafael Cobo | Testar compilação (`sbt`) e execução do zero, validar os scripts de reprodução, atualizar comandos de setup e preencher a declaração de uso de IA neste README. |
+
+### Opção 3: desenvolvimento 100% paralelo e desacoplado (por módulos)
+
+Arquitetura em módulos separados a partir de um contrato congelado (`Contrato.scala`), permitindo que Guilherme e Rafael programem em paralelo sem conflitos de Git e sem bloqueios de dependência (o `predict` é testado desde o início com `ModeloNB` de referência).
+
+#### Arquitetura de arquivos independentes
+
+| Arquivo / Módulo | Responsável | Escopo e isolamento |
+| :--- | :--- | :--- |
+| `src/main/scala/Contrato.scala` | Conjunto (Congelado) | Define `case class Ponto(features: Array[Double], label: Int)`, `EstatisticasClasse`, `ModeloNB` e a `trait Classificador[M]` genérica. |
+| `src/main/scala/NaiveBayesFit.scala` | Guilherme Costanzi | Treinamento sequencial (`groupBy`/`mapValues`) e paralelo (`fit` em Pair-RDDs com `map` e `reduceByKey`/`aggregateByKey`, média, variância e suavização). |
+| `src/main/scala/NaiveBayesPredict.scala` | Rafael Cobo | Predição sequencial e paralela (`predict` com `sc.broadcast(modelo)` e log-verossimilhança Gaussiana sem shuffle) + cálculo de acurácia, testável de forma independente. |
+| `src/main/scala/RunnerBenchmark.scala` | Guilherme Costanzi | `Main` em Scala que inicializa a `SparkSession`, aplica `cache()` + `count()` antes do cronômetro, integra `fit` e `predict` e registra o tempo isolado. |
+| `src/main/scala/IOUtils.scala` + `scripts/` | Rafael Cobo | Leitura inicial dos CSVs em `Dados/`, fatiamento incremental (`10k` a `150k`), split treino/teste, escrita das predições em CSV, script de execução em lote e script Python para os gráficos. |
+
+#### Cronograma por módulos
+
+| Dia | Data | Etapa | Guilherme Costanzi (`NaiveBayesFit` & `RunnerBenchmark`) | Rafael Cobo (`NaiveBayesPredict`, `IOUtils` & `scripts/`) |
+| :---: | :---: | :--- | :--- | :--- |
+| 1 | 19/11 | Revisão e contrato | Estudar formulação em *Summation Form* (Chu et al., 2006) e Pair-RDDs; definir com Rafael as `case class` e a `trait Classificador[M]` em `Contrato.scala`. | Estudar inferência distribuída com `broadcast` (Aula 12) e log-probabilidades; definir com Guilherme o `Contrato.scala` e alinhar interface com a outra dupla. |
+| 2 | 20/11 | Setup e I/O desacoplados | Configurar o projeto `sbt` (`build.sbt`, Scala 2.12.18, Spark 3.5.0 com base no `AulaSparkDemo`) e estruturar `NaiveBayesFit.scala`. | Implementar `IOUtils.scala` (leitura dos CSVs em `Dados/`, corte de fatias de `10k` a `150k` e split treino/teste) e validar os 2 datasets. |
+| 3 | 21/11 | Baseline sequencial | Implementar `fitSequencial` em `NaiveBayesFit.scala` usando coleções Scala (`groupBy`/`mapValues`) como gabarito matemático. | Implementar `predictSequencial` em `NaiveBayesPredict.scala` usando um `ModeloNB` de referência e cálculo de acurácia. |
+| 4 | 22/11 | Implementação Spark (parte 1) | Implementar em `NaiveBayesFit.scala` o mapeamento de `RDD[Ponto]` para Pair-RDD `(label, (contagem, somaX, somaX2))` por partição. | Implementar em `NaiveBayesPredict.scala` o envio de `ModeloNB` via `sc.broadcast` e a função de log-verossimilhança Gaussiana ponto a ponto. |
+| 5 | 23/11 | Implementação Spark (parte 2) | Concluir `fitParalelo` com `reduceByKey`/`aggregateByKey`, cálculo de ($\mu$, $\sigma^2 + \epsilon$) no Driver e testar isoladamente. | Concluir `predictParalelo` (`rdd.map` consumindo `broadcast` sem shuffle), testar com o modelo de referência e criar o script de execução em lote (`10k..150k`). |
+| 6 | 24/11 | União e validação cruzada | Criar `RunnerBenchmark.scala` unindo `NaiveBayesFit` + `NaiveBayesPredict`, isolando leitura e `SparkSession` com `cache()` + `count()` antes do cronômetro. | Executar validação cruzada nos 2 datasets confirmando que `fitParalelo + predictParalelo` batem exatamente com o baseline sequencial. |
+| 7 | 25/11 | Testes de escalabilidade | Executar a bateria oficial para o Dataset 1 (`dataset_normal.csv`, `10k` a `150k`) na máquina de referência (`local[k]` e JVM fixos, processos isolados). | Executar a bateria oficial para o Dataset 2 (`dataset_exponencial.csv`, `10k` a `150k`) na mesma máquina de referência e consolidar os CSVs de tempo. |
+| 8 | 26/11 | Gráficos e análise | Analisar comportamento de tempo, decomposição de dados, granularidade de partições, balanceamento de carga e custo de shuffle vs. broadcast. | Gerar os gráficos comparativos (*Tamanho do Dataset × Tempo de Execução*) para os dois datasets integrando Naive Bayes e Regressão Logística. |
+| 9 | 27/11 | Ajustes e conferência | Revisar código-fonte, limpeza de memória (`unpersist`) e verificar se há gargalos ou ruídos de medição. | Reexecutar medições pontuais caso haja divergência nos gráficos e validar a saída final junto à outra dupla. |
+| 10 | 28/11 | Revisão final | Testar compilação (`sbt`) e execução limpa do zero e preencher instruções completas de setup e execução neste README. | Preencher a declaração de uso de IA neste README, validar scripts de reprodução e organizar insumos para o relatório de 30/11. |
 
 ## Como compilar e executar (preencher até 28/11)
 
