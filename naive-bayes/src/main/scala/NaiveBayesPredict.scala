@@ -36,13 +36,19 @@ object NaiveBayesPredict{
 	}
 
 	//Realiza a predição das classes em paralelo
-	 def predictParalelo(
+	def predictParalelo(
 		sc: SparkContext,
 		dadosRdd: RDD[Ponto],
 		modelo: ModeloNB
 	): RDD[Int] = {
-		val modeloBc = sc.broadcast(modelo)
-		dadosRdd.map(ponto => preverInstancia(ponto.features, modeloBc.value))
+			val modeloBc = sc.broadcast(modelo)
+			dadosRdd.mapPartitions { particao =>
+			val modeloLocal = modeloBc.value
+
+			particao.map { ponto =>
+			preverInstancia(ponto.features, modeloLocal)
+			}
+		}
 	}
 
 }
