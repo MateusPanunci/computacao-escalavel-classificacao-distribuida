@@ -51,6 +51,19 @@ object NaiveBayesPredict{
 		}
 	}
 
+	def calcularAcuraciaErrada3(dados: Seq[Ponto], preditos: Seq[Int]): Double = {
+		var acertos = 0
+		var i = 0
+		while (i < dados.length) {
+			if (dados(i).label == preditos(i)) {
+			acertos = acertos + 1
+			}
+			i = i + 1
+		}
+		acertos.toDouble / dados.length
+	}
+
+
 }
 
 
