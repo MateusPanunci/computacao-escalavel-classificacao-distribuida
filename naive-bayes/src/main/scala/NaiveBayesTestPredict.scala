@@ -43,6 +43,10 @@ object TestePredict {
     println(f"Acurácia Sequencial: ${acuraciaSeq * 100}%.2f%%")
     println(f"Acurácia Paralela:   ${acuraciaPar * 100}%.2f%%")
 
+
+    IOUtils.salvarPredicoesCsv("saida/predicoes_teste.csv", dados.map(_.label), predPar)
+    println("Arquivo salvo em: saida/predicoes_teste.csv")
+    
     spark.stop()
   }
 }

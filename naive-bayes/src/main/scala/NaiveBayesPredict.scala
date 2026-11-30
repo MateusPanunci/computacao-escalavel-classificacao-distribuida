@@ -51,12 +51,9 @@ object NaiveBayesPredict{
 		}
 	}
 
-	def calcularAcuraciaPasso2(dados: Seq[Ponto], preditos: Seq[Int]): Double = {
+	  def calcularAcuraciaSequencial(dados: Seq[Ponto], preditos: Seq[Int]): Double = {
 		require(dados.length == preditos.length && dados.nonEmpty)
-
-		val acertos = dados.zip(preditos).foldLeft(0) { case (acc, (ponto, pred)) =>
-			if (ponto.label == pred) acc + 1 else acc
-		}
+		val acertos = dados.zip(preditos).count { case (ponto, pred) => ponto.label == pred }
 		acertos.toDouble / dados.length
 	}
 

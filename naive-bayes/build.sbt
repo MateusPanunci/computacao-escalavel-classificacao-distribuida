@@ -15,15 +15,22 @@ libraryDependencies ++= Seq(
 Compile / unmanagedSourceDirectories += baseDirectory.value / "io-e-contrato"
 
 // Roda o Spark numa JVM separada: evita conflito de classloader com o sbt
-// e permite passar memória fixa e as flags exigidas pelo Java 17.
+// e permite passar memória fixa e as flags exigidas pelo Java 17/21.
 run / fork := true
 run / connectInput := true
 run / baseDirectory := baseDirectory.value
+// Se houver OpenJDK 21 instalado (ex.: quando o padrão do sistema é JDK 25),
+// usa o JDK 21 automaticamente no fork da execução para compatibilidade com o Spark 3.5.0.
+run / javaHome := {
+  val jdk21 = file("/usr/lib/jvm/java-1.21.0-openjdk-amd64")
+  if (jdk21.exists()) Some(jdk21) else None
+}
 // Saída do programa direto no terminal (sem o prefixo [info]/[error] do sbt).
 run / outputStrategy := Some(StdoutOutput)
 javaOptions ++= Seq(
   "-Xms2g",
   "-Xmx2g",
+  "-Djava.security.manager=allow",
   // Só avisos e erros do Spark no log (o padrão INFO polui a saída).
   "-Dorg.slf4j.simpleLogger.defaultLogLevel=warn",
   // No Windows o Hadoop reclama da falta de HADOOP_HOME/winutils; é inofensivo
