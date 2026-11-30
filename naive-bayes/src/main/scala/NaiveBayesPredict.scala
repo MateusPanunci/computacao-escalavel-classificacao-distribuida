@@ -7,16 +7,34 @@ import scala.math.{Pi, log}
 object NaiveBayesPredict{
 
 
+	//Realiza a predição de uma instÂncia.
+	//Calcula a probabilidade de cada classe retornanado a com maior P.
+
 	def preverInstancia(features: Array[Double], modelo: ModeloNB): Int = {
     modelo.classes.maxBy { classe =>
-		val logPior = log(modelo.prior(classe) + EPSILON)
-		val Est = modelo.estatisticas(classe)
-		val mu = est..medias
-		val sigma2 = est.variancias
-		
-	}
+      val logPrior = log(modelo.priors(classe) + EPSILON)
+      val est = modelo.estatisticas(classe)
+      val mu = est.medias
+      val sigma2 = est.variancias
+
+      var logVerossimilhanca = 0.0
+      var i = 0
+      while (i < features.length) {
+        val v = sigma2(i) + EPSILON
+        val diff = features(i) - mu(i)
+        logVerossimilhanca += -0.5 * log(2.0 * Pi * v) - ((diff * diff) / (2.0 * v))
+        i += 1
+      }
+
+      logPrior + logVerossimilhanca
+    }
+  }
 
 
 }
+	//funçaõ que aplica a função preverIsntancia 
+	def predictSequencial()): Seq[Int] = {
+		
+	}
 
 
