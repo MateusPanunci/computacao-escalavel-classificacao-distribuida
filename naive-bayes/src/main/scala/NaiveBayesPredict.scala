@@ -5,7 +5,7 @@ import scala.math.{Pi, log}
 
 
 object NaiveBayesPredict{
-
+	val EPSILON: Double = 1e-9
 
 	//Realiza a predição de uma instÂncia.
 	//Calcula a probabilidade de cada classe retornanado a com maior P.
@@ -51,17 +51,15 @@ object NaiveBayesPredict{
 		}
 	}
 
-	def calcularAcuraciaPasso1(dados: Seq[Ponto], preditos: Seq[Int]): Double = {
+	def calcularAcuraciaPasso2(dados: Seq[Ponto], preditos: Seq[Int]): Double = {
 		require(dados.length == preditos.length && dados.nonEmpty)
-		
-		var acertos = 0
-		dados.zip(preditos).foreach { case (ponto, pred) =>
-			if (ponto.label == pred) {
-			acertos += 1
-			}
+
+		val acertos = dados.zip(preditos).foldLeft(0) { case (acc, (ponto, pred)) =>
+			if (ponto.label == pred) acc + 1 else acc
 		}
 		acertos.toDouble / dados.length
 	}
+
 
 
 
