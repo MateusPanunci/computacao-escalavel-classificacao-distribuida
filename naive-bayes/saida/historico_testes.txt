@@ -1,0 +1,28 @@
+============================================================
+Data/Hora : 2026-11-30 09:31:00
+Comando   : sbt "runMain ..."
+Status    : FALHA (COMPILACAO)
+------------------------------------------------------------
+[error] naive-bayes/src/main/scala/NaiveBayesTestPredict.scala:38:41: value calcularAcuraciaPasso2 is not a member of object NaiveBayesPredict
+[error]     val acuraciaSeq = NaiveBayesPredict.calcularAcuraciaPasso2(dados, predSeq)
+[error]                                         ^
+[error] naive-bayes/src/main/scala/NaiveBayesTestPredict.scala:39:41: value calcularAcuraciaPasso2 is not a member of object NaiveBayesPredict
+[error]     val acuraciaPar = NaiveBayesPredict.calcularAcuraciaPasso2(dados, predPar)
+[error]                                         ^
+[error] two errors found
+============================================================
+
+============================================================
+Data/Hora : 2026-11-30 09:36:59
+Executor  : TestePredict
+Status    : SUCESSO
+------------------------------------------------------------
+Total de pontos testados: 10000
+Master Spark: local[*] (partições: 12)
+Divergências (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,30%
+Acurácia Paralela:   99,30%
+Predições idênticas: true
+Arquivo salvo em:    saida/predicoes_teste.csv
+============================================================
+
