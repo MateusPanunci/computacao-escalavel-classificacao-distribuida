@@ -30,11 +30,12 @@ object NaiveBayesPredict{
     }
   }
 
+  	//funçaõ que aplica a função preverIsntancia 
+	def predictSequencial(dados: Seq[Ponto], modelo: ModeloNB): Seq[Int] = {
+		dados.map(ponto => preverInstancia(ponto.features, modelo))
+	}
+
 
 }
-	//funçaõ que aplica a função preverIsntancia 
-	def predictSequencial()): Seq[Int] = {
-		
-	}
 
 
