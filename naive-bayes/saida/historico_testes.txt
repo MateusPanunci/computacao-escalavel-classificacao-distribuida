@@ -26,3 +26,17 @@ Predições idênticas: true
 Arquivo salvo em:    saida/predicoes_teste.csv
 ============================================================
 
+============================================================
+Data/Hora : 2026-11-30 10:23:07
+Executor  : TestePredict
+Status    : SUCESSO
+------------------------------------------------------------
+Total de pontos testados: 10000
+Master Spark: local[*] (partições: 12)
+Divergências (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,30%
+Acurácia Paralela:   99,30%
+Predições idênticas: true
+Arquivo salvo em:    saida/predicoes_teste.csv
+============================================================
+
