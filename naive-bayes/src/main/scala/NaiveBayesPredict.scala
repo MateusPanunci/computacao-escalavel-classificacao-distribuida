@@ -80,47 +80,6 @@ object NaiveBayesPredict{
 	}
 
 
-	def main(args: Array[String]): Unit = {
-		val caminhoCsv = args(0)
-		val limite = Some(args(1).toInt)
-		val particoes = args(2).toInt
-
-		val spark = SparkSession.builder()
-			.appName("EstudandoSparkScalaNaiveBayes")
-			.getOrCreate()
-
-		val sc = spark.sparkContext
-
-		val pontos = IOUtils.carregarPontosCsv(caminhoCsv, limite)
-		val (_, teste) = IOUtils.separarTreinoTeste(pontos, 0.8)
-
-		val modeloReferencia = ModeloNB(
-			classes = Array(0, 1),
-			priors = Map(0 -> 0.5, 1 -> 0.5),
-			estatisticas = Map(
-			0 -> EstatisticasClasse(0L, Array(-1.5, -1.5, -1.5, -1.5), Array(1.44, 1.44, 1.44, 1.44)),
-			1 -> EstatisticasClasse(0L, Array(1.5, 1.5, 1.5, 1.5), Array(1.44, 1.44, 1.44, 1.44))
-			)
-		)
-
-		val predSeq = predictSequencial(teste, modeloReferencia)
-		val accSeq = calcularAcuraciaSequencial(teste, predSeq)
-
-		val testeRdd = sc.parallelize(teste, numSlices = 0)
-
-		val predPar = predictParalelo(sc, testeRdd.repartition(10), modeloReferencia).collect().toSeq
-
-		testeRdd.unpersist()
-		val accPar = calcularAcuraciaParalela(sc, testeRdd, modeloReferencia)
-
-		println(f"Amostras de teste: ${teste.length}")
-		println(f"Acuracia sequencial: ${(accSeq.toInt / 100) * 100}%.2f%%")
-		println(f"Acuracia paralela:   ${(accPar.toInt / 100) * 100}%.2f%%")
-		println(s"Predicoes identicas: ${predSeq == predPar}")
-
-		spark.stop()
-		println(s"Total no RDD: ${testeRdd.count()}")
-	}
 
 }
 
