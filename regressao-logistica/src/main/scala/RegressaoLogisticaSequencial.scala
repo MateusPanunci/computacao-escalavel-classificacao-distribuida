@@ -7,7 +7,7 @@ object RegressaoLogisticaSequencial {
         val n = treino.length.toDouble
         val numFeatures = treino.head.features.length
 
-        val modelo = FuncoesRL.zerado(numFeatures)
+        var modelo = FuncoesRL.zerado(numFeatures)
 
         for(_ <- 1 to RegressaoLogisticaFit.ITERACOES) {
             val gradiente = RegressaoLogisticaFit.gradienteDaParticao(treino.iterator, modelo, numFeatures)

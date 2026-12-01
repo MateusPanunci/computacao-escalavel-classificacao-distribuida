@@ -19,12 +19,12 @@ object RegressaoLogisticaFit {
         numFeatures: Int
     ): Gradiente = {
         val somaPesos = new Array[Double](numFeatures)
-        val somaIntercepto = 0.0
+        var somaIntercepto = 0.0
 
         particao.foreach { ponto =>
             val erro = FuncoesRL.probabilidade(modelo, ponto.features) - ponto.label
 
-            val i = 0
+            var i = 0
             while(i<numFeatures) {
                 somaPesos(i) += erro * ponto.features(i)
                 i += 1
@@ -33,7 +33,7 @@ object RegressaoLogisticaFit {
             somaIntercepto += erro        
         }
 
-        Gradiente(somaPesos, somaIncerpepto)
+        Gradiente(somaPesos, somaIncercepto)
     }
 
     //Reduce usa para combinar o resultado das partições
@@ -61,7 +61,7 @@ object RegressaoLogisticaFit {
         //Começa no chute (tudo zerado)
         var modelo = FuncoesRL.zerado(numFeatures)
 
-        for(_ <- to ITRACOES){
+        for(_ <- to ITERACOES){
             //Broadcast: cada partição le memoria local, sem precisar buscar ponto a ponto
             //Aqui funciona pois o modelo é pequeno
             val modeloBC = sc.broadcast(modelo)
