@@ -9,7 +9,7 @@ object TestePredict {
 
   val CAMINHO_HISTORICO = "saida/historico_testes.txt"
 
-  def registrarHistorico(status: String, detalhes: String): Unit = {
+  def registrarHistorico(status: String, detalhes: String, executor: String = "TestePredict"): Unit = {
     val arquivo = new File(CAMINHO_HISTORICO)
     Option(arquivo.getParentFile).foreach(_.mkdirs())
     val agora = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
@@ -17,7 +17,7 @@ object TestePredict {
     try {
       writer.println(s"============================================================")
       writer.println(s"Data/Hora : $agora")
-      writer.println(s"Executor  : TestePredict")
+      writer.println(s"Executor  : $executor")
       writer.println(s"Status    : $status")
       writer.println(s"------------------------------------------------------------")
       writer.println(detalhes.trim)

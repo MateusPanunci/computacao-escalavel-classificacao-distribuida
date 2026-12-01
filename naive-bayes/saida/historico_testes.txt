@@ -40,3 +40,342 @@ Predições idênticas: true
 Arquivo salvo em:    saida/predicoes_teste.csv
 ============================================================
 
+============================================================
+Data/Hora : 2026-12-01 00:13:50
+Executor  : TestePredict
+Status    : SUCESSO (TesteFit)
+------------------------------------------------------------
+Dados/dataset_normal.csv (treino=120000, teste=30000, partições=12)
+  maior diferença seq vs par: 5,995e-14 -> OK
+  acurácia no teste (modelo treinado): 99,34%
+  classe 0: n=59722 prior=0,4977 medias=[-1,5030, -1,4968, -1,4973, -1,4989] variancias=[1,4369, 1,4355, 1,4408, 1,4546]
+  classe 1: n=60278 prior=0,5023 medias=[1,5005, 1,4975, 1,5027, 1,4994] variancias=[1,4388, 1,4369, 1,4386, 1,4410]
+Dados/dataset_exponencial.csv (treino=120000, teste=30000, partições=12)
+  maior diferença seq vs par: 4,814e-13 -> OK
+  acurácia no teste (modelo treinado): 88,50%
+  classe 0: n=59722 prior=0,4977 medias=[0,6666, 0,6649, 0,6662, 0,6703] variancias=[0,4463, 0,4492, 0,4438, 0,4514]
+  classe 1: n=60278 prior=0,5023 medias=[2,5023, 2,4962, 2,5072, 2,4996] variancias=[6,2550, 6,2520, 6,3300, 6,1542]
+============================================================
+
+============================================================
+Data/Hora : 2026-12-01 00:28:38
+Executor  : TestePredict
+Status    : SUCESSO
+------------------------------------------------------------
+Total de pontos testados: 10000
+Master Spark: local[*] (partições: 12)
+Divergências (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,30%
+Acurácia Paralela:   99,30%
+Predições idênticas: true
+Arquivo salvo em:    saida/predicoes_teste.csv
+============================================================
+
+============================================================
+Data/Hora : 2026-12-01 00:28:51
+Executor  : TesteFit
+Status    : SUCESSO
+------------------------------------------------------------
+Dataset: dataset_normal.csv (treino=120000, teste=30000)
+Master Spark: local[*] (partições: 12)
+Maior diferença modelo (Sequencial vs Paralelo): 5,995e-14
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,34%
+Acurácia Paralela:   99,34%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[-1,5030, -1,4968, -1,4973, -1,4989] variancias=[1,4369, 1,4355, 1,4408, 1,4546]
+  classe 1: n=60278 prior=0,5023 medias=[1,5005, 1,4975, 1,5027, 1,4994] variancias=[1,4388, 1,4369, 1,4386, 1,4410]
+Arquivo salvo em:    saida/predicoes_fit_normal.csv
+
+Dataset: dataset_exponencial.csv (treino=120000, teste=30000)
+Master Spark: local[*] (partições: 12)
+Maior diferença modelo (Sequencial vs Paralelo): 4,814e-13
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 88,50%
+Acurácia Paralela:   88,50%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[0,6666, 0,6649, 0,6662, 0,6703] variancias=[0,4463, 0,4492, 0,4438, 0,4514]
+  classe 1: n=60278 prior=0,5023 medias=[2,5023, 2,4962, 2,5072, 2,4996] variancias=[6,2550, 6,2520, 6,3300, 6,1542]
+Arquivo salvo em:    saida/predicoes_fit_exponencial.csv
+============================================================
+
+============================================================
+Data/Hora : 2026-12-01 00:29:10
+Executor  : TesteFit
+Status    : SUCESSO
+------------------------------------------------------------
+Dataset: dataset_normal.csv (treino=120000, teste=30000)
+Master Spark: local[1] (partições: 1)
+Maior diferença modelo (Sequencial vs Paralelo): 0,000e+00
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,34%
+Acurácia Paralela:   99,34%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[-1,5030, -1,4968, -1,4973, -1,4989] variancias=[1,4369, 1,4355, 1,4408, 1,4546]
+  classe 1: n=60278 prior=0,5023 medias=[1,5005, 1,4975, 1,5027, 1,4994] variancias=[1,4388, 1,4369, 1,4386, 1,4410]
+Arquivo salvo em:    saida/predicoes_fit_normal.csv
+
+Dataset: dataset_exponencial.csv (treino=120000, teste=30000)
+Master Spark: local[1] (partições: 1)
+Maior diferença modelo (Sequencial vs Paralelo): 0,000e+00
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 88,50%
+Acurácia Paralela:   88,50%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[0,6666, 0,6649, 0,6662, 0,6703] variancias=[0,4463, 0,4492, 0,4438, 0,4514]
+  classe 1: n=60278 prior=0,5023 medias=[2,5023, 2,4962, 2,5072, 2,4996] variancias=[6,2550, 6,2520, 6,3300, 6,1542]
+Arquivo salvo em:    saida/predicoes_fit_exponencial.csv
+============================================================
+
+============================================================
+Data/Hora : 2026-12-01 00:29:23
+Executor  : TesteFit
+Status    : SUCESSO
+------------------------------------------------------------
+Dataset: dataset_normal.csv (treino=120000, teste=30000)
+Master Spark: local[4] (partições: 4)
+Maior diferença modelo (Sequencial vs Paralelo): 5,818e-14
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,34%
+Acurácia Paralela:   99,34%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[-1,5030, -1,4968, -1,4973, -1,4989] variancias=[1,4369, 1,4355, 1,4408, 1,4546]
+  classe 1: n=60278 prior=0,5023 medias=[1,5005, 1,4975, 1,5027, 1,4994] variancias=[1,4388, 1,4369, 1,4386, 1,4410]
+Arquivo salvo em:    saida/predicoes_fit_normal.csv
+
+Dataset: dataset_exponencial.csv (treino=120000, teste=30000)
+Master Spark: local[4] (partições: 4)
+Maior diferença modelo (Sequencial vs Paralelo): 4,503e-13
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 88,50%
+Acurácia Paralela:   88,50%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[0,6666, 0,6649, 0,6662, 0,6703] variancias=[0,4463, 0,4492, 0,4438, 0,4514]
+  classe 1: n=60278 prior=0,5023 medias=[2,5023, 2,4962, 2,5072, 2,4996] variancias=[6,2550, 6,2520, 6,3300, 6,1542]
+Arquivo salvo em:    saida/predicoes_fit_exponencial.csv
+============================================================
+
+============================================================
+Data/Hora : 2026-12-01 00:37:56
+Executor  : TesteFit
+Status    : SUCESSO
+------------------------------------------------------------
+Dataset: dataset_normal.csv (treino=120000, teste=30000)
+Master Spark: local[*] (partições: 12)
+Maior diferença modelo (Sequencial vs Paralelo): 5,995e-14
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,34%
+Acurácia Paralela:   99,34%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[-1,5030, -1,4968, -1,4973, -1,4989] variancias=[1,4369, 1,4355, 1,4408, 1,4546]
+  classe 1: n=60278 prior=0,5023 medias=[1,5005, 1,4975, 1,5027, 1,4994] variancias=[1,4388, 1,4369, 1,4386, 1,4410]
+Arquivo salvo em:    saida/predicoes_fit_normal.csv
+
+Dataset: dataset_exponencial.csv (treino=120000, teste=30000)
+Master Spark: local[*] (partições: 12)
+Maior diferença modelo (Sequencial vs Paralelo): 4,814e-13
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 88,50%
+Acurácia Paralela:   88,50%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[0,6666, 0,6649, 0,6662, 0,6703] variancias=[0,4463, 0,4492, 0,4438, 0,4514]
+  classe 1: n=60278 prior=0,5023 medias=[2,5023, 2,4962, 2,5072, 2,4996] variancias=[6,2550, 6,2520, 6,3300, 6,1542]
+Arquivo salvo em:    saida/predicoes_fit_exponencial.csv
+============================================================
+
+============================================================
+Data/Hora : 2026-12-01 00:54:42
+Executor  : TesteFit
+Status    : SUCESSO
+------------------------------------------------------------
+Dataset: dataset_normal.csv (treino=120000, teste=30000)
+Master Spark: local[*] (partições: 12)
+Maior diferença modelo (Sequencial vs Paralelo): 5,995e-14
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,34%
+Acurácia Paralela:   99,34%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[-1,5030, -1,4968, -1,4973, -1,4989] variancias=[1,4369, 1,4355, 1,4408, 1,4546]
+  classe 1: n=60278 prior=0,5023 medias=[1,5005, 1,4975, 1,5027, 1,4994] variancias=[1,4388, 1,4369, 1,4386, 1,4410]
+Arquivo salvo em:    saida/predicoes_fit_normal.csv
+
+Dataset: dataset_exponencial.csv (treino=120000, teste=30000)
+Master Spark: local[*] (partições: 12)
+Maior diferença modelo (Sequencial vs Paralelo): 4,814e-13
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 88,50%
+Acurácia Paralela:   88,50%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[0,6666, 0,6649, 0,6662, 0,6703] variancias=[0,4463, 0,4492, 0,4438, 0,4514]
+  classe 1: n=60278 prior=0,5023 medias=[2,5023, 2,4962, 2,5072, 2,4996] variancias=[6,2550, 6,2520, 6,3300, 6,1542]
+Arquivo salvo em:    saida/predicoes_fit_exponencial.csv
+============================================================
+
+============================================================
+Data/Hora : 2026-12-01 00:54:56
+Executor  : TesteFit
+Status    : SUCESSO
+------------------------------------------------------------
+Dataset: dataset_normal.csv (treino=120000, teste=30000)
+Master Spark: local[1] (partições: 1)
+Maior diferença modelo (Sequencial vs Paralelo): 0,000e+00
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,34%
+Acurácia Paralela:   99,34%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[-1,5030, -1,4968, -1,4973, -1,4989] variancias=[1,4369, 1,4355, 1,4408, 1,4546]
+  classe 1: n=60278 prior=0,5023 medias=[1,5005, 1,4975, 1,5027, 1,4994] variancias=[1,4388, 1,4369, 1,4386, 1,4410]
+Arquivo salvo em:    saida/predicoes_fit_normal.csv
+
+Dataset: dataset_exponencial.csv (treino=120000, teste=30000)
+Master Spark: local[1] (partições: 1)
+Maior diferença modelo (Sequencial vs Paralelo): 0,000e+00
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 88,50%
+Acurácia Paralela:   88,50%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[0,6666, 0,6649, 0,6662, 0,6703] variancias=[0,4463, 0,4492, 0,4438, 0,4514]
+  classe 1: n=60278 prior=0,5023 medias=[2,5023, 2,4962, 2,5072, 2,4996] variancias=[6,2550, 6,2520, 6,3300, 6,1542]
+Arquivo salvo em:    saida/predicoes_fit_exponencial.csv
+============================================================
+
+============================================================
+Data/Hora : 2026-12-01 00:55:09
+Executor  : TesteFit
+Status    : SUCESSO
+------------------------------------------------------------
+Dataset: dataset_normal.csv (treino=120000, teste=30000)
+Master Spark: local[4] (partições: 4)
+Maior diferença modelo (Sequencial vs Paralelo): 5,818e-14
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,34%
+Acurácia Paralela:   99,34%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[-1,5030, -1,4968, -1,4973, -1,4989] variancias=[1,4369, 1,4355, 1,4408, 1,4546]
+  classe 1: n=60278 prior=0,5023 medias=[1,5005, 1,4975, 1,5027, 1,4994] variancias=[1,4388, 1,4369, 1,4386, 1,4410]
+Arquivo salvo em:    saida/predicoes_fit_normal.csv
+
+Dataset: dataset_exponencial.csv (treino=120000, teste=30000)
+Master Spark: local[4] (partições: 4)
+Maior diferença modelo (Sequencial vs Paralelo): 4,503e-13
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 88,50%
+Acurácia Paralela:   88,50%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[0,6666, 0,6649, 0,6662, 0,6703] variancias=[0,4463, 0,4492, 0,4438, 0,4514]
+  classe 1: n=60278 prior=0,5023 medias=[2,5023, 2,4962, 2,5072, 2,4996] variancias=[6,2550, 6,2520, 6,3300, 6,1542]
+Arquivo salvo em:    saida/predicoes_fit_exponencial.csv
+============================================================
+
+============================================================
+Data/Hora : 2026-12-01 00:55:22
+Executor  : TestePredict
+Status    : SUCESSO
+------------------------------------------------------------
+Total de pontos testados: 10000
+Master Spark: local[*] (partições: 12)
+Divergências (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,30%
+Acurácia Paralela:   99,30%
+Predições idênticas: true
+Arquivo salvo em:    saida/predicoes_teste.csv
+============================================================
+
+============================================================
+Data/Hora : 2026-12-01 00:57:44
+Executor  : TesteFit
+Status    : SUCESSO
+------------------------------------------------------------
+Dataset: dataset_normal.csv (treino=120000, teste=30000)
+Master Spark: local[*] (partições: 12)
+Maior diferença modelo (Sequencial vs Paralelo): 5,995e-14
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,34%
+Acurácia Paralela:   99,34%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[-1,5030, -1,4968, -1,4973, -1,4989] variancias=[1,4369, 1,4355, 1,4408, 1,4546]
+  classe 1: n=60278 prior=0,5023 medias=[1,5005, 1,4975, 1,5027, 1,4994] variancias=[1,4388, 1,4369, 1,4386, 1,4410]
+Arquivo salvo em:    saida/predicoes_fit_normal.csv
+
+Dataset: dataset_exponencial.csv (treino=120000, teste=30000)
+Master Spark: local[*] (partições: 12)
+Maior diferença modelo (Sequencial vs Paralelo): 4,814e-13
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 88,50%
+Acurácia Paralela:   88,50%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[0,6666, 0,6649, 0,6662, 0,6703] variancias=[0,4463, 0,4492, 0,4438, 0,4514]
+  classe 1: n=60278 prior=0,5023 medias=[2,5023, 2,4962, 2,5072, 2,4996] variancias=[6,2550, 6,2520, 6,3300, 6,1542]
+Arquivo salvo em:    saida/predicoes_fit_exponencial.csv
+============================================================
+
+============================================================
+Data/Hora : 2026-12-01 00:57:58
+Executor  : TesteFit
+Status    : SUCESSO
+------------------------------------------------------------
+Dataset: dataset_normal.csv (treino=120000, teste=30000)
+Master Spark: local[1] (partições: 1)
+Maior diferença modelo (Sequencial vs Paralelo): 0,000e+00
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,34%
+Acurácia Paralela:   99,34%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[-1,5030, -1,4968, -1,4973, -1,4989] variancias=[1,4369, 1,4355, 1,4408, 1,4546]
+  classe 1: n=60278 prior=0,5023 medias=[1,5005, 1,4975, 1,5027, 1,4994] variancias=[1,4388, 1,4369, 1,4386, 1,4410]
+Arquivo salvo em:    saida/predicoes_fit_normal.csv
+
+Dataset: dataset_exponencial.csv (treino=120000, teste=30000)
+Master Spark: local[1] (partições: 1)
+Maior diferença modelo (Sequencial vs Paralelo): 0,000e+00
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 88,50%
+Acurácia Paralela:   88,50%
+Modelo treinado (paralelo):
+  classe 0: n=59722 prior=0,4977 medias=[0,6666, 0,6649, 0,6662, 0,6703] variancias=[0,4463, 0,4492, 0,4438, 0,4514]
+  classe 1: n=60278 prior=0,5023 medias=[2,5023, 2,4962, 2,5072, 2,4996] variancias=[6,2550, 6,2520, 6,3300, 6,1542]
+Arquivo salvo em:    saida/predicoes_fit_exponencial.csv
+============================================================
+
+============================================================
+Data/Hora : 2026-12-01 00:58:10
+Executor  : TestePredict
+Status    : SUCESSO
+------------------------------------------------------------
+Total de pontos testados: 10000
+Master Spark: local[*] (partições: 12)
+Divergências (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,30%
+Acurácia Paralela:   99,30%
+Predições idênticas: true
+Arquivo salvo em:    saida/predicoes_teste.csv
+============================================================
+
+============================================================
+Data/Hora : 2026-12-01 01:12:29
+Executor  : TesteFit
+Status    : SUCESSO
+------------------------------------------------------------
+Dataset: dataset_normal.csv (treino=120000, teste=30000)
+Master Spark: local[*] (partições: 12)
+Maior diferença modelo (Sequencial vs Paralelo): 5,995e-14
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99,34%
+Acurácia Paralela:   99,34%
+Modelo treinado (paralelo):
+  classe 0: prior=0.4976833333333333 medias=-1.5029972355245975, -1.4967949231438988, -1.4972657195003507, -1.4988587639395865 variancias=1.4368546136287064, 1.435489534108382, 1.4408443657504422, 1.454640614578179
+  classe 1: prior=0.5023166666666666 medias=1.5004954809383189, 1.4974962606589466, 1.502740661601247, 1.4993591774776893 variancias=1.4387925433711963, 1.4368695806618854, 1.4385811675068592, 1.4409948156235695
+Arquivo salvo em:    saida/predicoes_fit_normal.csv
+
+Dataset: dataset_exponencial.csv (treino=120000, teste=30000)
+Master Spark: local[*] (partições: 12)
+Maior diferença modelo (Sequencial vs Paralelo): 4,814e-13
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 88,50%
+Acurácia Paralela:   88,50%
+Modelo treinado (paralelo):
+  classe 0: prior=0.4976833333333333 medias=0.6665958223100366, 0.6648991025082889, 0.6661523324737951, 0.6702531295000175 variancias=0.4463245403835716, 0.44920810678530326, 0.44382265959077183, 0.4514296570885098
+  classe 1: prior=0.5023166666666666 medias=2.5022785958392766, 2.49624017717907, 2.507216264640499, 2.499638559673514 variancias=6.25503110367272, 6.251974546116978, 6.329993860286574, 6.154168211828609
+Arquivo salvo em:    saida/predicoes_fit_exponencial.csv
+============================================================
+
