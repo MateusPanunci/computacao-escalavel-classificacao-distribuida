@@ -33,7 +33,7 @@ object RegressaoLogisticaFit {
             somaIntercepto += erro        
         }
 
-        Gradiente(somaPesos, somaIncercepto)
+        Gradiente(somaPesos, somaIntercepto)
     }
 
     //Reduce usa para combinar o resultado das partições
@@ -61,7 +61,7 @@ object RegressaoLogisticaFit {
         //Começa no chute (tudo zerado)
         var modelo = FuncoesRL.zerado(numFeatures)
 
-        for(_ <- to ITERACOES){
+        for(_ <- 1 to ITERACOES){
             //Broadcast: cada partição le memoria local, sem precisar buscar ponto a ponto
             //Aqui funciona pois o modelo é pequeno
             val modeloBC = sc.broadcast(modelo)
