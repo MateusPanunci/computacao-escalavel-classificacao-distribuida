@@ -51,7 +51,7 @@ object TestePredict {
       )
 
       // 2. Carrega 10.000 pontos do dataset_normal.csv
-      val dados = IOUtils.carregarPontosCsv("Dados/dataset_normal.csv", Some(10000))
+      val dados = IOUtils.carregarPontosCsv("../Dados/dataset_normal.csv", Some(10000))
       val dadosRdd = sc.parallelize(dados).cache()
 
       // 3. Chama os métodos do objeto NaiveBayesPredict
