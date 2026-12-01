@@ -53,3 +53,7 @@ Thumbs.db
 *.log
 datasets/
 data/
+
+# Exceções: datasets do trabalho e tempos do benchmark (usados nos gráficos e no relatório)
+!naive-bayes/Dados/*.csv
+!naive-bayes/saida/tempos_*.csv
