@@ -63,7 +63,7 @@ object RunnerBenchmark {
 
     try {
       for (nome <- DATASETS) {
-        val todosPontos = IOUtils.carregarPontosCsv(s"Dados/dataset_$nome.csv", Some(TAMANHOS.max))
+        val todosPontos = IOUtils.carregarPontosCsv(s"../Dados/dataset_$nome.csv", Some(TAMANHOS.max))
 
         // Aquecimento da JVM: as primeiras execuções são mais lentas (o código ainda
         // não foi otimizado pelo JIT) e não entram no resultado.

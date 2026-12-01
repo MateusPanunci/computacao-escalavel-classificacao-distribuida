@@ -35,7 +35,7 @@ object TesteFit {
 
       var tudoOk = true
       val resumos = DATASETS.map { nome =>
-        val dados = IOUtils.carregarPontosCsv(s"Dados/dataset_$nome.csv", Some(150000))
+        val dados = IOUtils.carregarPontosCsv(s"../Dados/dataset_$nome.csv", Some(150000))
         val (treino, teste) = IOUtils.separarTreinoTeste(dados)
         val treinoRdd = sc.parallelize(treino).cache()
         val testeRdd = sc.parallelize(teste).cache()

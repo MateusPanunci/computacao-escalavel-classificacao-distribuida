@@ -14,7 +14,7 @@ object VerificarAmbiente {
     val sc = spark.sparkContext
     sc.setLogLevel("WARN")
 
-    val pontos = IOUtils.carregarPontosCsv("Dados/dataset_normal.csv", Some(10000))
+    val pontos = IOUtils.carregarPontosCsv("../Dados/dataset_normal.csv", Some(10000))
     val rdd = sc.parallelize(pontos).cache()
 
     println(s"Spark ${spark.version} | master = ${sc.master} | paralelismo padrão = ${sc.defaultParallelism}")

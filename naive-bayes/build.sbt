@@ -12,7 +12,7 @@ libraryDependencies ++= Seq(
 
 // Contrato.scala e IOUtils.scala ficam em io-e-contrato/ (compartilhados com a outra dupla)
 // e são compilados junto com src/main/scala sem precisar mover os arquivos.
-Compile / unmanagedSourceDirectories += baseDirectory.value / "io-e-contrato"
+Compile / unmanagedSourceDirectories += baseDirectory.value / ".." / "io-e-contrato"
 
 // Roda o Spark numa JVM separada: evita conflito de classloader com o sbt
 // e permite passar memória fixa e as flags exigidas pelo Java 17/21.
