@@ -112,11 +112,20 @@ Para o estudo comparativo de escalabilidade e eficiência computacional, o grupo
 Este relatório está organizado da seguinte forma. Na Seção 2, apresentam-se os fundamentos teóricos, a interface comum adotada pelo grupo e as decisões de paralelização de cada algoritmo. Na Seção 3, descrevem-se os dois conjuntos de dados sintéticos utilizados, a linguagem adotada e a configuração do ambiente experimental. Na Seção 4, reserva-se a apresentação dos gráficos e da análise de escalabilidade em prosa após a conclusão de todos os experimentos. Por fim, na Seção 5, reservam-se as considerações finais e conclusões, seguidas pela declaração de uso de Inteligência Artificial.
 
 % ============================================================================
+% ============================================================================
+
 \section{Algoritmos Implementados}
+
+
+% ============================================================================
+% ============================================================================
+
+
 
 Para garantir uma comparação justa entre as duas soluções, definiu-se um contrato comum em Scala (\texttt{Contrato.scala}) compartilhado pelas duas duplas. As amostras são representadas pela estrutura imutável \texttt{Ponto}, que armazena o vetor de atributos (\texttt{Array[Double]}) e o rótulo (\texttt{Int}), sendo serializável para uso em \textit{Resilient Distributed Datasets} (RDDs) do Apache Spark \cite{zaharia2012}. A interface de execução é padronizada pela \texttt{trait Classificador[M]}, parametrizada pelo tipo do modelo treinado \texttt{M}, que define dois métodos obrigatórios: \texttt{fit}, recebendo o \texttt{SparkContext} e o \texttt{RDD[Ponto]} de treino e retornando o modelo \texttt{M}, e \texttt{predict}, recebendo o \texttt{SparkContext}, o \texttt{RDD[Ponto]} de teste e o modelo \texttt{M}, retornando um \texttt{RDD[Int]} com as classes preditas. Dessa forma, ambos os algoritmos recebem o mesmo tipo de entrada, produzem o mesmo formato de saída (\texttt{label\_real,label\_predito}) e podem ser avaliados pelo mesmo procedimento de medição de tempo.
 
-\subsection{Algoritmo 1: Naive Bayes Gaussiano (Responsáveis: Guilherme Costanzi e Rafael Figueiredo Cobo)}
+% ============================================================================
+\subsection{Algoritmo 1: Naive Bayes Gaussiano}
 
 O classificador Naive Bayes fundamenta-se no Teorema de Bayes para estimar a probabilidade a posteriori de uma classe $c \in \mathcal{C}$ dado um vetor de atributos $\mathbf{x} = (x_1, x_2, \dots, x_d)$ \cite{langley1992}:
 
@@ -150,29 +159,39 @@ Para ilustrar o funcionamento da Eq. (\ref{eq:log_score}), considere um modelo c
 
 A paralelização do Naive Bayes foi construída sobre a decomposição de dados \cite{mattson2004} em RDDs, dividindo os registros entre as partições gerenciadas pelos núcleos do ambiente Spark. Nas subseções seguintes, detalham-se as decisões adotadas para o treinamento, para a predição e para a validação do algoritmo.
 
+% ============================================================================
 \subsubsection{Treinamento em passagem única (\textit{Summation Form})}
 
 A definição direta da variância exige duas passagens pelos dados, uma para o cálculo da média e outra para o acúmulo dos desvios quadráticos. Para evitar duas leituras distribuídas do RDD, utilizou-se no módulo \texttt{NaiveBayesFit.scala} a formulação em \textit{Summation Form} \cite{chu2006} baseada na identidade $\text{Var}(X) = \mathbb{E}[X^2] - (\mathbb{E}[X])^2$, mantendo para cada classe a estrutura imutável \texttt{Somas(contagem, soma, somaQuadrados)}. Com isso, para cada classe $c$ e atributo $i$, estimam-se a média $\mu_{c,i} = S_{c,i} / N_c$ e a variância $\sigma_{c,i}^2 = \max(0,\; Q_{c,i}/N_c - \mu_{c,i}^2)$, em que o limitador inferior em zero evita variâncias levemente negativas decorrentes de arredondamento numérico.
 
 Como a soma componente a componente de dois objetos \texttt{Somas} é associativa e comutativa, cada partição mapeia seus pontos para pares \texttt{(label, Somas)} por meio da transformação \texttt{map} e realiza a agregação com \texttt{reduceByKey}, seguindo o modelo de redução por chave \cite{dean2004,karau2015}. A escolha de \texttt{reduceByKey} em lugar de \texttt{groupByKey} deve-se ao fato de o primeiro executar uma redução local (\textit{combiner}) dentro de cada partição antes da etapa de \textit{shuffle} \cite{karau2015}. Assim, em vez de transferir dezenas de milhares de registros individuais pela rede ou entre partições, cada partição envia apenas um resumo \texttt{Somas} por classe. Por fim, a ação \texttt{collectAsMap} traz esses resumos reduzidos ao \textit{Driver}, onde o objeto imutável \texttt{ModeloNB} é montado com as classes ordenadas.
 
+% ============================================================================
 \subsubsection{Predição sem \textit{shuffle} via \textit{Broadcast}}
 
 O modelo treinado \texttt{ModeloNB} contém apenas as probabilidades a priori, as médias e as variâncias por classe, ocupando poucas centenas de bytes em memória. Por se tratar de uma estrutura pequena, o módulo \texttt{NaiveBayesPredict.scala} distribui o modelo aos executores por meio de \texttt{sc.broadcast(modelo)}, estratégia recomendada no Spark para difundir modelos de leitura compartilhada e evitar sua serialização repetida a cada tarefa \cite{karau2015,meng2016}.
 
 A classificação das instâncias de teste emprega a transformação estreita \texttt{mapPartitions} \cite{zaharia2012,karau2015}, na qual o valor do \textit{broadcast} é obtido uma única vez por partição e aplicado a cada ponto por meio da função \texttt{preverInstancia}. Essa organização elimina a necessidade de \textit{shuffle} durante a inferência e preserva a ordem das predições em relação aos dados de entrada.
 
+% ============================================================================
 \subsubsection{Validação contra referência sequencial}
 
 Para verificar a correção matemática da implementação paralela, desenvolveram-se versões sequenciais de treino (\texttt{fitSequencial}) e de predição (\texttt{predictSequencial}) sobre coleções padrão de Scala. Em testes de validação realizados sobre 150.000 amostras (120.000 de treino e 30.000 de teste), observou-se zero divergência nas predições entre as versões sequencial e paralela nos dois conjuntos de dados. A maior diferença numérica encontrada entre os parâmetros treinados foi da ordem de $10^{-14}$ no conjunto normal e $10^{-13}$ no exponencial em \texttt{local[*]} (12 partições), reduzindo-se a exatamente $0{,}0$ em \texttt{local[1]}, comportamento esperado devido à não associatividade estrita da aritmética de ponto flutuante IEEE 754 na soma em diferentes ordens.
 
-\subsection{Algoritmo 2: Regressão Logística (Responsáveis: Mateus Panunci Gonçalves e Alexandre da Silva Marchioli)}
+\subsection{Algoritmo 2: Regressão Logística}
 
 \noindent\textit{[Espaço reservado para a Dupla 2 preencher em prosa: apresentar a formulação teórica da Regressão Logística (função sigmoide, função de perda e atualização de pesos por gradiente descendente), os hiperparâmetros fixos adotados, a adequação à interface \texttt{Classificador[M]} e as decisões de paralelização em Apache Spark.]}
 
 % ============================================================================
+% ============================================================================
+
 \section{Setup Experimental}
 
+% ============================================================================
+% ============================================================================
+
+
+% ============================================================================
 \subsection{Datasets Escolhidos}
 
 Para avaliar o comportamento dos algoritmos em cenários estatísticos distintos, foram gerados dois conjuntos de dados sintéticos em formato CSV, ambos com 150.000 amostras, 4 atributos contínuos (\texttt{f1, f2, f3, f4}), rótulo binário (\texttt{0} ou \texttt{1}) e semente fixa (\texttt{seed = 42}) para garantir reprodutibilidade.
@@ -183,6 +202,8 @@ O segundo conjunto, denominado Dataset Exponencial (\texttt{dataset\_exponencial
 
 Em ambos os arquivos, a classe de cada linha é sorteada de forma uniforme entre \texttt{0} e \texttt{1}. Desse modo, qualquer prefixo selecionado para os experimentos graduais mantém proporção próxima de 50\% para cada classe. Nos testes de escalabilidade, o tamanho da base varia de \texttt{10.000} até \texttt{150.000} registros, com incrementos regulares de \texttt{10.000} pontos (totalizando 15 pontos medidos por conjunto de dados). Em cada tamanho avaliado, aplica-se a divisão determinística de 80\% dos registros para treinamento e 20\% para teste.
 
+
+% ============================================================================
 \subsection{Linguagem e Configuração do Ambiente}
 
 Os algoritmos foram desenvolvidos em Scala 2.12.18 sobre o Apache Spark 3.5.0 (\texttt{spark-sql}), com compilação e gerenciamento de dependências realizados via \texttt{sbt}. A execução ocorre em modo local (\texttt{local[k]}) em processo JVM separado (\texttt{run / fork := true}), com limite fixo de memória de 2 GB (\texttt{-Xms2g -Xmx2g}).
@@ -314,5 +335,7 @@ ZAHARIA, M.; CHOWDHURY, M.; DAS, T.; DAVE, A.; MA, J.; MCCAULEY, M.; FRANKLIN, M
 In: \textit{USENIX Symposium on Networked Systems Design and Implementation (NSDI)}, 2012.
 
 \end{thebibliography}
+
+% ============================================================================
 
 \end{document}
