@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classificação Paralela — Computação Escalável (UEL)</title>
+<style>
+  :root {
+    --verde: #0b5d3b;
+    --verde-2: #3f8f68;
+    --verde-3: #a9d3bc;
+    --verde-claro: #eef5f1;
+    --linha: #d6e4dc;
+    --texto: #1c2420;
+    --cinza: #6b7771;
+    --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    --serif: "Cambria Math", Cambria, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #f2f4f3; color: var(--texto);
+    font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif; }
+  #viewport { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #deck { width: 1280px; height: 720px; position: relative; flex: none; background: #fff;
+    box-shadow: 0 12px 40px rgba(11, 93, 59, .08); overflow: hidden; }
+
+  /* ---------- estrutura dos slides ---------- */
+  .slide { position: absolute; inset: 0; padding: 56px 80px 64px; opacity: 0; visibility: hidden;
+    transition: opacity .45s, visibility .45s; }
+  .slide.active { opacity: 1; visibility: visible; }
+  .kicker { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--verde-2);
+    font-weight: 600; margin-bottom: 8px; }
+  h2 { font-size: 36px; font-weight: 600; color: var(--verde); letter-spacing: -.01em; margin-bottom: 26px; }
+  p, li { font-size: 21px; line-height: 1.5; }
+  .muted { color: var(--cinza); }
+  code, .mono, pre, .tok, .node, .box .lbl { font-variant-ligatures: none; }
+  code, .mono { font-family: var(--mono); font-size: .86em; }
+  code { background: var(--verde-claro); color: var(--verde); padding: 1px 6px; border-radius: 5px; }
+  strong { color: var(--verde); font-weight: 600; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+
+  /* fragmentos que aparecem passo a passo */
+  [data-step] { opacity: 0; transform: translateY(6px); transition: opacity .5s, transform .5s; }
+  [data-step].on { opacity: 1; transform: none; }
+
+  /* ---------- rodapé ---------- */
+  #chrome { position: absolute; left: 80px; right: 80px; bottom: 22px; display: flex;
+    justify-content: space-between; font-size: 12px; color: var(--cinza); letter-spacing: .04em; z-index: 5; }
+  #progress { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--verde);
+    transition: width .4s; z-index: 5; }
+  #stepdots { display: flex; gap: 5px; align-items: center; }
+  #stepdots i { width: 6px; height: 6px; border-radius: 50%; background: var(--linha); }
+  #stepdots i.on { background: var(--verde-2); }
+
+  /* ---------- capa ---------- */
+  .capa { display: flex; flex-direction: column; justify-content: center; padding-left: 120px; }
+  .capa::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 16px; background: var(--verde); }
+  .capa img { height: 64px; width: auto; align-self: flex-start; margin-bottom: 36px; }
+  .capa h1 { font-size: 60px; line-height: 1.08; font-weight: 600; color: var(--verde); letter-spacing: -.02em; }
+  .capa .sub { font-size: 24px; color: var(--cinza); margin-top: 18px; }
+  .capa .autores { margin-top: 56px; font-size: 18px; line-height: 1.7; }
+  .capa .hint { position: absolute; right: 80px; bottom: 60px; font-size: 13px; color: var(--cinza); }
+
+  /* ---------- matemática ---------- */
+  .math { font-family: var(--serif); font-size: 27px; color: var(--texto); padding: 18px 22px;
+    border-left: 3px solid var(--verde); background: var(--verde-claro); border-radius: 0 10px 10px 0; margin: 14px 0 10px; }
+  .math i { font-style: italic; }
+  .math .op { font-style: normal; font-size: 1.15em; }
+  .note { font-size: 17px; color: var(--cinza); line-height: 1.45; }
+
+  /* ---------- código ---------- */
+  pre { font-family: var(--mono); font-size: 16px; line-height: 1.6; background: #f7faf8;
+    border: 1px solid var(--linha); border-radius: 10px; padding: 18px 22px; color: #26332c; }
+  pre .k { color: var(--verde); font-weight: 600; }
+  pre .c { color: #8a958f; }
+  .card { border: 1.5px solid var(--linha); border-radius: 12px; padding: 18px 22px; }
+  .card h3 { font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--verde-2); margin-bottom: 10px; }
+  .destaque { background: var(--verde); color: #fff; border-radius: 12px; padding: 18px 24px; font-size: 20px; line-height: 1.45; }
+  .destaque strong, .destaque code { color: #fff; }
+  .destaque code { background: rgba(255,255,255,.15); }
+
+  /* ---------- palco das animações ---------- */
+  .stage { position: relative; width: 1120px; height: 440px; }
+  .box { position: absolute; border: 1.5px solid var(--linha); border-radius: 12px; }
+  .box > .lbl { position: absolute; top: -10px; left: 14px; background: #fff; padding: 0 8px;
+    font: 12px var(--mono); color: var(--cinza); white-space: nowrap; }
+  .box.driver { border-color: var(--verde); border-style: dashed; }
+  .box.driver > .lbl { color: var(--verde); font-weight: 600; }
+  .tok { position: absolute; left: 0; top: 0; transition: transform .9s cubic-bezier(.65,0,.35,1), opacity .55s,
+    background-color .5s, border-color .5s, color .5s; will-change: transform; }
+  .instant .tok, .instant [data-step] { transition: none !important; }
+  .dot { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font: 600 12px var(--mono); color: transparent; }
+  .dot.sm { width: 22px; height: 22px; font-size: 11px; }
+  .dot.c0 { background: var(--verde); }
+  .dot.c1 { background: var(--verde-3); }
+  .dot.unk { background: #e6ebe8; color: var(--cinza) !important; }
+  .dot.kv.c0 { color: #fff; }
+  .dot.kv.c1 { color: var(--verde); }
+  .chip { height: 28px; border-radius: 14px; padding: 0 12px; display: flex; align-items: center;
+    font: 12px var(--mono); white-space: nowrap; }
+  .chip.c0 { background: var(--verde); color: #fff; }
+  .chip.c1 { background: var(--verde-3); color: var(--verde); }
+  .chip.neutro { background: #fff; color: var(--verde); border: 1.5px solid var(--verde); }
+  .chip.big { height: 34px; border-radius: 17px; font-size: 13px; font-weight: 600; }
+  .flow { position: absolute; font: 12px var(--mono); color: var(--verde-2); text-align: center; }
+  .flow b { display: block; font-size: 22px; line-height: 1; color: var(--verde); }
+  .caption { margin-top: 12px; display: flex; flex-direction: column; gap: 5px; min-height: 44px; }
+  .caption code { font-size: 14px; white-space: nowrap; align-self: flex-start; }
+  .caption span { font-size: 16px; line-height: 1.4; color: var(--texto); }
+  .legend { position: absolute; right: 80px; top: 64px; display: flex; gap: 18px; font-size: 13px; color: var(--cinza); align-items: center; }
+  .legend .dot { width: 14px; height: 14px; display: inline-block; vertical-align: -2px; margin-right: 6px; }
+
+  /* groupByKey x reduceByKey */
+  .ptitle { position: absolute; font: 600 20px var(--mono); color: var(--verde); }
+  .ptitle small { font: 13px "Segoe UI", sans-serif; color: var(--cinza); margin-left: 10px; font-weight: 400; }
+  .counter { position: absolute; font-size: 14px; color: var(--cinza); }
+  .counter b { font: 600 34px var(--mono); color: var(--verde); margin-right: 10px; }
+  .counter.ruim b { color: #9a6b1e; }
+
+  /* tabela do modelo */
+  .modelo { position: absolute; font-size: 13px; line-height: 1.5; }
+  .modelo .t { font: 600 13px var(--mono); color: var(--verde); margin-bottom: 6px; }
+  .modelo table { border-collapse: collapse; font-family: var(--serif); font-size: 15px; width: 100%; }
+  .modelo td, .modelo th { white-space: nowrap; padding: 4px 6px; border-bottom: 1px solid var(--linha); text-align: left; }
+  .modelo th { font: 600 11px "Segoe UI", sans-serif; color: var(--cinza); text-transform: uppercase; letter-spacing: .06em; }
+
+
+  /* intuição */
+  .caption code:empty { display: none; }
+  .slide.anim h2 { margin-bottom: 16px; }
+  .intu { display: grid; grid-template-columns: 450px 620px; gap: 50px; }
+  .intu-right svg { display: block; overflow: visible; margin-bottom: 14px; }
+  .aluno { border: 1.5px solid var(--texto); border-radius: 12px; padding: 12px 16px; font-size: 17px; margin-bottom: 18px; }
+  .aluno .tag { display: inline-block; background: var(--texto); color: #fff; font-size: 11px; letter-spacing: .08em;
+    text-transform: uppercase; border-radius: 999px; padding: 2px 10px; margin-right: 8px; vertical-align: 2px; }
+  .placar { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 16px; }
+  .placar th { font: 600 12px "Segoe UI", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--verde-2);
+    text-align: right; padding: 6px 10px; border-bottom: 2px solid var(--verde); }
+  .placar td { padding: 7px 10px; border-bottom: 1px solid var(--linha); text-align: right; font-family: var(--mono); font-size: 15px; }
+  .placar td:first-child { text-align: left; font-family: "Segoe UI", sans-serif; font-size: 16px; }
+  .placar td span { display: block; font-size: 12px; color: var(--cinza); }
+  .placar tr.tot td { font-weight: 600; color: var(--verde); }
+  .placar tr td.win { background: var(--verde); color: #fff; border-radius: 6px; }
+  .veredito { margin-top: 16px; font-size: 16px; line-height: 1.45; color: var(--cinza); }
+  .veredito b { color: var(--verde); font-size: 19px; }
+  .formula-big { font-family: var(--serif); font-size: 40px; display: flex; gap: 14px; align-items: baseline;
+    justify-content: center; padding: 10px 0 38px; }
+  .formula-big .part { position: relative; border-bottom: 3px solid var(--verde-3); padding: 0 4px 4px; }
+  .formula-big .part::after { content: attr(data-n); position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%);
+    width: 22px; height: 22px; border-radius: 50%; background: var(--verde); color: #fff; font: 600 13px/22px "Segoe UI", sans-serif; text-align: center; }
+  .formula-big .op { font-size: 1.1em; }
+  .partes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .partes > div { border: 1.5px solid var(--linha); border-radius: 12px; padding: 14px 16px; position: relative; }
+  .partes b { position: absolute; top: -11px; left: 14px; width: 22px; height: 22px; border-radius: 50%; background: var(--verde);
+    color: #fff; font-size: 13px; text-align: center; line-height: 22px; }
+  .partes h4 { font-size: 17px; color: var(--verde); margin: 4px 0 4px; }
+  .partes p { font-size: 15px; line-height: 1.4; }
+  .partes p.ex { margin-top: 8px; font-size: 13px; color: var(--verde-2); font-style: italic; }
+
+
+  /* roteiro */
+  .agenda { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 56px; margin-top: 10px; }
+  .agenda li { display: grid; grid-template-columns: 64px 1fr; align-items: baseline; padding: 16px 0 14px;
+    border-bottom: 1.5px solid var(--linha); font-size: 23px; cursor: pointer; transition: border-color .2s; }
+  .agenda li:hover { border-color: var(--verde); }
+  .agenda li b { font: 600 22px var(--mono); color: var(--verde-2); grid-row: span 2; }
+  .agenda li span { font-size: 14px; color: var(--cinza); grid-column: 2; margin-top: 2px; }
+  /* o que é */
+  .dados { border-collapse: separate; border-spacing: 0; margin-top: 20px; width: 100%; font: 14px var(--mono); }
+  .dados th { font-size: 12px; color: var(--verde-2); text-align: right; padding: 6px 10px; border-bottom: 2px solid var(--verde); }
+  .dados td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--linha); }
+  .dados td:last-child, .dados th:last-child { color: var(--verde); font-weight: 600; text-align: center; }
+  .dados tr.novo td { background: var(--verde-claro); border-bottom: 0; }
+  .dados tr.novo td:last-child { background: var(--verde); color: #fff; font-size: 16px; }
+  h4.sub { font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--verde-2); margin-bottom: 4px; }
+  .formula-lbl .part::after { content: attr(data-lbl); width: auto; height: auto; background: none; color: var(--verde-2);
+    font: 13px "Segoe UI", sans-serif; bottom: -26px; white-space: nowrap; }
+  /* onde paralelizar */
+  .custo { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 17px; }
+  .custo th { font: 600 12px "Segoe UI", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--verde-2);
+    text-align: left; padding: 8px 14px; border-bottom: 2px solid var(--verde); }
+  .custo td { padding: 14px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  .custo td.sim { color: var(--verde); font-weight: 600; }
+  .custo td.sim::before { content: "✓  "; }
+  .custo td.nao { color: var(--cinza); }
+  .custo td.nao::before { content: "–  "; }
+
+
+
+  /* como funciona */
+  .cf { display: grid; grid-template-columns: 470px 1fr; gap: 50px; }
+  h4.passo { font-size: 18px; color: var(--texto); font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+  h4.passo b { width: 26px; height: 26px; flex: none; border-radius: 50%; background: var(--verde); color: #fff; font-size: 14px;
+    display: flex; align-items: center; justify-content: center; }
+  .fichas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 6px; }
+  .ficha { border: 1.5px solid var(--linha); border-top: 5px solid var(--verde); border-radius: 10px; padding: 10px 14px; }
+  .ficha.c1 { border-top: 5px dashed var(--verde-2); }
+  .ficha span { font: 600 13px var(--mono); color: var(--verde); }
+  .ficha p { font-size: 14px; line-height: 1.4; margin-top: 4px; }
+  .ficha em { color: var(--cinza); font-style: normal; }
+  .cf-svg { display: block; overflow: visible; margin: 4px 0 6px; }
+  .notas { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  .notas th { font: 600 11px "Segoe UI", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--verde-2);
+    text-align: left; padding: 5px 8px; border-bottom: 2px solid var(--verde); }
+  .notas td { padding: 6px 8px; border-bottom: 1px solid var(--linha); vertical-align: middle; }
+  .notas td:first-child { font: 600 13px var(--mono); color: var(--cinza); width: 60px; }
+  .notas td:nth-child(2) { width: 70px; }
+  .notas .bar { display: inline-block; width: 110px; height: 10px; background: #f0f4f2; border-radius: 5px; vertical-align: middle; }
+  .notas .bar i { display: block; height: 100%; border-radius: 5px; }
+  .notas small { font: 12px var(--mono); color: var(--cinza); margin-left: 8px; }
+  .cf-final { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: stretch; }
+  .cf-final > div { border: 1.5px solid var(--linha); border-radius: 10px; padding: 8px 14px; font-size: 14px; }
+  .cf-final span { display: block; font: 600 12px var(--mono); color: var(--verde-2); }
+  .cf-final b { font-family: var(--mono); white-space: nowrap; }
+  .cf-final .venc { background: var(--verde); border-color: var(--verde); color: #fff; font-size: 17px; display: flex; flex-direction: column; justify-content: center; white-space: nowrap; }
+  .cf-final .venc em { font-size: 13px; opacity: .8; font-style: normal; }
+  .cf-rodape { position: absolute; left: 80px; right: 80px; bottom: 58px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+    border-top: 1.5px solid var(--linha); padding-top: 14px; font-size: 15px; line-height: 1.45; }
+  .cf-rodape .mono-f { font-family: var(--serif); font-size: 19px; color: var(--verde); }
+  .cf-rodape .mono-f span { display: block; font: 13px "Segoe UI", sans-serif; color: var(--cinza); }
+
+
+  /* três somas */
+  .somas3 { display: grid; grid-template-columns: 560px 1fr; gap: 48px; }
+  .precisa { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15px; }
+  .precisa th { font: 600 11px "Segoe UI", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--verde-2);
+    text-align: left; padding: 5px 10px; border-bottom: 2px solid var(--verde); }
+  .precisa td { padding: 8px 10px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  .precisa td span { display: block; font-size: 12px; color: var(--cinza); }
+  .precisa td.s { font-family: var(--serif); font-size: 19px; color: var(--verde); font-weight: 600; white-space: nowrap; }
+  .ex3 { margin-top: 16px; background: var(--verde-claro); border-radius: 12px; padding: 12px 16px; font-size: 15px; }
+  .ex3 .tag { display: inline-block; background: var(--verde); color: #fff; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    border-radius: 999px; padding: 2px 10px; margin-right: 6px; vertical-align: 1px; }
+  .ex3 .conta { display: flex; gap: 22px; margin-top: 8px; font-family: var(--serif); font-size: 18px; }
+  .ex3 .conta.res { color: var(--verde); }
+  .parts2 { display: grid; gap: 10px; }
+  .pp { border: 1.5px solid var(--linha); border-radius: 10px; padding: 8px 14px; font-family: var(--serif); font-size: 18px; }
+  .pp span { display: block; font: 12px var(--mono); color: var(--cinza); margin-bottom: 2px; }
+  .pp.ok { border-color: var(--verde); color: var(--verde); }
+  .pp em { font: 13px "Segoe UI", sans-serif; color: var(--verde-2); margin-left: 6px; }
+  .pp.erro { border-style: dashed; color: #9a6b1e; }
+  .cod3 { position: absolute; left: 80px; right: 80px; bottom: 58px; font-size: 14px; }
+  .cod3 code { font-size: 13px; }
+
+
+  .nota-dens { font-size: 13px; line-height: 1.4; color: var(--cinza); margin-top: -6px; }
+  .nota-dens b { color: var(--verde); font-weight: 600; }
+  /* ideia do NB */
+  .lead { font-size: 20px; color: var(--cinza); max-width: 1000px; margin: -8px 0 26px; }
+  .ideia { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .ideia > div { border: 1.5px solid var(--linha); border-radius: 14px; padding: 22px 24px 20px; position: relative; }
+  .ideia .num { position: absolute; top: -14px; left: 20px; width: 28px; height: 28px; border-radius: 50%; background: var(--verde);
+    color: #fff; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+  .ideia svg { display: block; margin: 0 auto 10px; }
+  .ideia h4 { font-size: 22px; color: var(--verde); margin-bottom: 6px; }
+  .ideia p { font-size: 16px; line-height: 1.5; }
+  .ideia-rodape { display: grid; grid-template-columns: 1fr auto; gap: 32px; margin-top: 26px; font-size: 16px; line-height: 1.5; align-items: center; }
+  .ideia-rodape .emp span { display: block; font: 13px "Segoe UI", sans-serif; color: var(--cinza); margin-top: 2px; }
+  .ideia-rodape .emp { white-space: nowrap; font-family: var(--serif); font-size: 17px; color: var(--verde); background: var(--verde-claro);
+    border-left: 3px solid var(--verde); border-radius: 0 10px 10px 0; padding: 12px 16px; }
+
+  /* DAG */
+  .lane { display: flex; align-items: center; gap: 0; margin: 10px 0; }
+  .node { border: 1.5px solid var(--linha); border-radius: 10px; padding: 10px 14px; font: 14px var(--mono);
+    color: var(--texto); background: #fff; white-space: nowrap; }
+  .node.acao { border-color: var(--verde); color: var(--verde); font-weight: 600; }
+  .node small { display: block; font: 11px "Segoe UI", sans-serif; color: var(--cinza); margin-top: 2px; }
+  .arr { width: 34px; text-align: center; color: var(--verde-2); font-size: 18px; }
+  .arr.shuffle { width: 96px; font: 11px var(--mono); color: #9a6b1e; line-height: 1.1; }
+  .arr.shuffle::before { content: "⇢⇢⇢"; display: block; font-size: 18px; letter-spacing: -2px; }
+  .lanetitle { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--cinza); margin-top: 18px; }
+  .lanetitle.timer { color: var(--verde); font-weight: 600; }
+  .stagebox { border: 1.5px dashed var(--verde-3); border-radius: 14px; padding: 12px 12px 8px; position: relative; display: flex; align-items: center; }
+  .stagebox > .lbl { position: absolute; top: -10px; left: 12px; background: #fff; padding: 0 6px; font: 11px var(--mono); color: var(--verde-2); white-space: nowrap; }
+  .termos { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 26px; }
+  .termos span { font-size: 15px; border: 1px solid var(--linha); border-radius: 999px; padding: 5px 14px; color: var(--verde); }
+</style>
+</head>
+<body>
+<div id="viewport">
+<div id="deck">
+
+  <!-- ============ 1. CAPA ============ -->
+  <section class="slide capa">
+    <img src="../logoUEL.png" alt="Universidade Estadual de Londrina">
+    <div class="kicker">Computação Escalável · Classificação supervisionada</div>
+    <h1>Classificação Paralela<br>com Apache Spark</h1>
+    <div class="sub">Naive Bayes e Regressão Logística distribuídos em Scala</div>
+    <div class="autores">
+      <span class="muted" style="font-size:14px">Naive Bayes</span> &nbsp;Guilherme Costanzi · Rafael Cobo<br>
+      <span class="muted" style="font-size:14px">Regressão Logística</span> &nbsp;Mateus Panunci · Alexandre Marchioli<br>
+      <span class="muted">Ciência de Dados e IA — UEL · Prof.ª Larissa C. Shimomura</span>
+    </div>
+    <div class="hint">→ / espaço para avançar · ← para voltar</div>
+  </section>
+
+  <!-- ============ ROTEIRO ============ -->
+  <section class="slide">
+    <div class="kicker">Roteiro</div>
+    <h2>Naive Bayes</h2>
+    <ol class="agenda">
+      <li data-goto="1"><b>01</b>Intuição e exemplo<span>a ideia e um exemplo passo a passo</span></li>
+      <li data-goto="3"><b>03</b>Como paralelizamos<span>Pair-RDD, reduceByKey, broadcast</span></li>
+      <li data-goto="2"><b>02</b>Onde dá para paralelizar<span>onde está o trabalho</span></li>
+      <li data-goto="4"><b>04</b>DAG<span>estágios, lazy evaluation e cronômetro</span></li>
+    </ol>
+  </section>
+
+  <!-- ============ IDEIA DO NAIVE BAYES ============ -->
+  <section class="slide" data-sec="1">
+    <div class="kicker">01 · Intuição e exemplo</div>
+    <h2>A ideia do Naive Bayes</h2>
+    <p class="lead">Juntar pistas. Um médico pensa: gripe é comum? Febre é típica de quem tem gripe? E tosse?
+      Cada pista pesa um pouco, e no fim ele escolhe o diagnóstico mais provável.</p>
+    <div class="ideia">
+      <div>
+        <b class="num">1</b>
+        <svg viewBox="0 0 220 70" width="220" height="70">
+          <path d="M10,62 C45,62 50,12 75,12 C100,12 105,62 140,62" fill="#0b5d3b" fill-opacity=".08" stroke="#0b5d3b" stroke-width="2.5"/>
+          <path d="M80,62 C115,62 120,22 145,22 C170,22 175,62 210,62" fill="none" stroke="#3f8f68" stroke-width="2.5" stroke-dasharray="6 4"/>
+          <line x1="5" y1="62" x2="215" y2="62" stroke="#c9d8cf" stroke-width="1.5"/>
+        </svg>
+        <h4>Treinar</h4>
+        <p>Olhar os exemplos de cada classe e anotar <strong>quão comum</strong> ela é e quais valores são
+          <strong>típicos</strong> em cada feature (média e espalhamento).</p>
+      </div>
+      <div>
+        <b class="num">2</b>
+        <svg viewBox="0 0 220 70" width="220" height="70">
+          <path d="M30,62 C70,62 80,10 110,10 C140,10 150,62 190,62" fill="#0b5d3b" fill-opacity=".08" stroke="#0b5d3b" stroke-width="2.5"/>
+          <line x1="5" y1="62" x2="215" y2="62" stroke="#c9d8cf" stroke-width="1.5"/>
+          <line x1="132" y1="62" x2="132" y2="20" stroke="#1c2420" stroke-dasharray="3 3"/>
+          <circle cx="132" cy="62" r="5" fill="#1c2420"/>
+          <circle cx="132" cy="22" r="5.5" fill="#fff" stroke="#0b5d3b" stroke-width="2.5"/>
+          <text x="142" y="26" font-size="12" fill="#0b5d3b" font-weight="600" font-family="Segoe UI">nota</text>
+        </svg>
+        <h4>Comparar</h4>
+        <p>Para um ponto novo, cada classe pergunta, feature por feature: <strong>“esse valor é típico para mim?”</strong>
+          Perto do típico, nota alta; longe, nota baixa.</p>
+      </div>
+      <div>
+        <b class="num">3</b>
+        <svg viewBox="0 0 220 70" width="220" height="70">
+          <rect x="60" y="14" width="40" height="48" rx="4" fill="#0b5d3b"/>
+          <rect x="120" y="44" width="40" height="18" rx="4" fill="#a9d3bc"/>
+          <line x1="40" y1="62" x2="180" y2="62" stroke="#c9d8cf" stroke-width="1.5"/>
+          <text x="80" y="9" font-size="13" text-anchor="middle" fill="#0b5d3b" font-weight="600" font-family="Segoe UI">✓</text>
+        </svg>
+        <h4>Decidir</h4>
+        <p>Multiplicar as notas de todas as features (e quão comum a classe é).
+          A classe com <strong>maior pontuação</strong> vence.</p>
+      </div>
+    </div>
+    <div class="ideia-rodape">
+      <div><strong>Por que “ingênuo”?</strong> Cada feature é avaliada sozinha, como se fossem independentes.
+        Isso simplifica muito, e mesmo assim funciona bem na prática.</div>
+      <div class="emp">P(classe | dados) ∝ P(classe) × P(dado<sub>1</sub> | classe) × P(dado<sub>2</sub> | classe) × …<span>em palavras: quão comum é a classe × as notas de cada feature</span></div>
+    </div>
+  </section>
+
+  <!-- ============ 2. INTUIÇÃO (EXEMPLO ANIMADO) ============ -->
+  <section class="slide" data-scene="intuicao">
+    <div class="kicker">01 · Intuição e exemplo</div>
+    <h2>A intuição: esse aluno vai passar?</h2>
+    <div class="intu">
+      <div class="intu-left">
+        <div class="aluno" data-step="2"><span class="tag">aluno novo</span>
+          estuda <b>5 h</b> por semana · tem <b>9</b> faltas</div>
+        <table class="placar"></table>
+        <div class="veredito" data-step="5"></div>
+      </div>
+      <div class="intu-right">
+        <svg id="ch-horas" width="620" height="190" viewBox="0 0 620 190"></svg>
+        <svg id="ch-faltas" width="620" height="190" viewBox="0 0 620 190"></svg>
+        <p class="nota-dens"><b>Altura da curva</b> = densidade de probabilidade 𝒩(<i>x</i>; <i>μ</i>, <i>σ</i>²) no ponto.
+          Não é uma probabilidade nem a acumulada: serve para comparar quão típico o valor é em cada classe.</p>
+      </div>
+    </div>
+    <div class="caption"><code></code><span></span></div>
+  </section>
+
+  <!-- ============ 04. ONDE DÁ PARA PARALELIZAR ============ -->
+  <section class="slide" data-sec="2">
+    <div class="kicker">02 · Onde dá para paralelizar</div>
+    <h2>Onde está o trabalho?</h2>
+    <table class="custo">
+      <tr><th>Etapa</th><th>Custo</th><th>Depende de outros pontos?</th><th>Paralelizar?</th></tr>
+      <tr data-step="1"><td>Fit · somar (<i>n</i>, Σ<i>x</i>, Σ<i>x</i>²) por classe</td><td class="mono">O(N·d)</td>
+        <td>Só pela soma, que é associativa</td><td class="sim">Sim · decomposição de dados + redução</td></tr>
+      <tr data-step="1"><td>Fit · calcular <i>μ</i>, <i>σ</i>² e prior</td><td class="mono">O(C·d) = 2 × 4</td>
+        <td>—</td><td class="nao">Não vale a pena: trivial, fica no Driver</td></tr>
+      <tr data-step="2"><td>Predict · pontuar cada ponto</td><td class="mono">O(N·C·d)</td>
+        <td>Não: cada ponto é independente</td><td class="sim">Sim · embaraçosamente paralelo</td></tr>
+      <tr data-step="2"><td>Acurácia · contar acertos</td><td class="mono">O(N)</td>
+        <td>Só pela soma</td><td class="sim">Sim · redução</td></tr>
+    </table>
+    <p class="note" style="margin-top:10px">N = 150 mil pontos · d = 4 features · C = 2 classes</p>
+    <div class="destaque" data-step="3" style="margin-top:22px">
+      O trabalho pesado cresce com <strong>N</strong>; o modelo, não. Por isso fizemos <strong>decomposição de dados</strong>
+      (e não de tarefas), com <strong>distribuição estática em blocos</strong>: <code>sc.parallelize</code> divide os pontos em
+      <i>k</i> blocos contíguos de tamanho N/<i>k</i>, um por núcleo de <code>local[k]</code>. Cada bloco roda o mesmo código e recebe o modelo inteiro.
+    </div>
+  </section>
+
+  <!-- ============ 4. TRÊS SOMAS ============ -->
+  <section class="slide">
+    <div class="kicker">02 · Onde dá para paralelizar</div>
+    <h2>Por que três somas por classe?</h2>
+    <div class="somas3">
+      <div>
+        <h4 class="passo"><b>1</b>O modelo de cada classe vem de 3 somas…</h4>
+        <table class="precisa">
+          <tr><th>para ter</th><th>basta somar</th><th>porque</th></tr>
+          <tr><td>quantos pontos<span>prior e divisões</span></td><td class="s"><i>n</i> = Σ 1</td><td>contar = somar 1 por ponto</td></tr>
+          <tr><td>média <i>μ</i></td><td class="s">Σ <i>x</i></td><td><i>μ</i> = Σ<i>x</i> / <i>n</i></td></tr>
+          <tr><td>variância <i>σ</i>²</td><td class="s">Σ <i>x</i>²</td><td><i>σ</i>² = Σ<i>x</i>²/<i>n</i> − <i>μ</i>²<span>média dos quadrados − quadrado da média</span></td></tr>
+        </table>
+        <div class="ex3">
+          <span class="tag">exemplo</span> classe com os valores <b>2, 4, 6</b>
+          <div class="conta">
+            <div><i>n</i> = 3</div><div>Σ<i>x</i> = 12</div><div>Σ<i>x</i>² = 4 + 16 + 36 = 56</div>
+          </div>
+          <div class="conta res">
+            <div><i>μ</i> = 12 / 3 = <b>4</b></div><div><i>σ</i>² = 56 / 3 − 4² ≈ <b>2,67</b></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h4 class="passo"><b>2</b>…e somas podem ser feitas em pedaços</h4>
+        <p class="note" style="font-size:15px;margin-bottom:12px">Dividindo os mesmos valores em duas partições:</p>
+        <div class="parts2">
+          <div class="pp"><span>partição A · {2, 4}</span>(<i>n</i>, Σ<i>x</i>, Σ<i>x</i>²) = (2, 6, 20)</div>
+          <div class="pp"><span>partição B · {6}</span>(<i>n</i>, Σ<i>x</i>, Σ<i>x</i>²) = (1, 6, 36)</div>
+          <div class="pp ok"><span>A + B, campo a campo</span>(3, 12, 56) → <i>μ</i> = 4 ✓ <em>igual ao serial</em></div>
+          <div class="pp erro"><span>e se juntássemos médias?</span>média de A = 3, de B = 6 → (3 + 6) / 2 = 4,5 ✗</div>
+        </div>
+        <div class="destaque" style="margin-top:16px;font-size:17px">
+          Médias e variâncias <strong>não</strong> se juntam direto; somas sim. Somar é <strong>associativo e comutativo</strong>:
+          cada partição soma o seu pedaço e depois é só somar os resultados.
+        </div>
+      </div>
+    </div>
+    <p class="note cod3">No código: <code>somasDoPonto(p) = Somas(1, x, x²)</code> e <code>somar(a, b)</code> soma campo a campo
+      (Σ<i>x</i> e Σ<i>x</i>² são vetores com as 4 features).</p>
+  </section>
+
+  <!-- ============ 5. FIT PARALELO (ANIMADO) ============ -->
+  <section class="slide anim" data-sec="3" data-steps="5" data-scene="fit">
+    <div class="kicker">03 · Como paralelizamos</div>
+    <h2>Fit paralelo: Pair-RDD e <code style="font-size:.8em">reduceByKey</code></h2>
+    <div class="legend"><span><span class="dot c0"></span>classe 0</span><span><span class="dot c1"></span>classe 1</span></div>
+    <div class="stage"></div>
+    <div class="caption"><code></code><span></span></div>
+  </section>
+
+  <!-- ============ 7. PREDICT COM BROADCAST (ANIMADO) ============ -->
+  <section class="slide anim" data-steps="3" data-scene="bc">
+    <div class="kicker">03 · Como paralelizamos</div>
+    <h2>Predict paralelo: <code style="font-size:.8em">broadcast</code></h2>
+    <div class="legend"><span><span class="dot unk"></span>não classificado</span><span><span class="dot c0"></span>ŷ = 0</span><span><span class="dot c1"></span>ŷ = 1</span></div>
+    <div class="stage"></div>
+    <div class="caption"><code></code><span></span></div>
+  </section>
+
+  <!-- ============ 8. DAG, LAZY EVALUATION E MEDIÇÃO ============ -->
+  <section class="slide" data-sec="4">
+    <div class="kicker">04 · DAG</div>
+    <h2>O DAG do Spark e o que o cronômetro mede</h2>
+
+    <div class="lanetitle">Fora do cronômetro</div>
+    <div class="lane">
+      <div class="node">ler CSV<small>IOUtils → Seq[Ponto]</small></div><div class="arr">→</div>
+      <div class="node">sc.parallelize<small>RDD[Ponto] em k blocos</small></div><div class="arr">→</div>
+      <div class="node">localCheckpoint()<small>guarda nos executores</small></div><div class="arr">→</div>
+      <div class="node acao">count()<small>ação: materializa os dados</small></div>
+    </div>
+
+    <div data-step="1">
+      <div class="lanetitle timer">⏱ Dentro do cronômetro — fit</div>
+      <div class="lane" style="margin-top:16px">
+        <div class="stagebox"><span class="lbl">estágio 1 · dependências estreitas</span>
+          <div class="node">map<small>(label, Somas)</small></div><div class="arr">→</div>
+          <div class="node">combine local<small>lado do map</small></div>
+        </div>
+        <div class="arr shuffle">shuffle</div>
+        <div class="stagebox"><span class="lbl">estágio 2 · dep. ampla</span>
+          <div class="node">reduceByKey<small>soma final por classe</small></div>
+        </div>
+        <div class="arr">→</div>
+        <div class="node acao">collectAsMap()<small>ação → Driver</small></div>
+      </div>
+    </div>
+
+    <div data-step="2">
+      <div class="lanetitle timer">⏱ Dentro do cronômetro — predict</div>
+      <div class="lane" style="margin-top:16px">
+        <div class="node">sc.broadcast(modelo)<small>Driver → executores</small></div><div class="arr">→</div>
+        <div class="stagebox"><span class="lbl">estágio único</span>
+          <div class="node">mapPartitions<small>preverInstancia</small></div>
+        </div>
+        <div class="arr">→</div>
+        <div class="node acao">count()<small>ação: dispara o job</small></div>
+      </div>
+    </div>
+
+    <div class="termos" data-step="3">
+      <span>lazy evaluation</span><span>transformação × ação</span><span>dependência estreita / ampla</span>
+      <span>estágios</span><span>localCheckpoint</span><span>local[k]</span>
+    </div>
+  </section>
+
+  <div id="chrome"><span>Classificação Paralela · <span id="secname"></span></span><span id="stepdots"></span><span id="pagenum"></span></div>
+  <div id="progress"></div>
+</div>
+</div>
+
+<script>
+/* ===================================================================
+   Utilidades das animações
+   Cada cena é uma função pura do passo atual: (passo) => posiciona os
+   tokens. Assim, avançar e voltar funcionam do mesmo jeito.
+   =================================================================== */
+const el = (parent, cls, html = '', style = '') => {
+  const e = document.createElement('div');
+  e.className = cls; e.innerHTML = html;
+  if (style) e.style.cssText = style;
+  parent.appendChild(e);
+  return e;
+};
+const box = (stage, x, y, w, h, label, extra = '') =>
+  el(stage, 'box ' + extra, `<span class="lbl">${label}</span>`, `left:${x}px;top:${y}px;width:${w}px;height:${h}px`);
+const tok = (stage, cls, html = '') => el(stage, 'tok ' + cls, html);
+const put = (e, x, y, o = 1, s = 1) => {
+  e.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+  e.style.opacity = o;
+};
+const setCaption = (slide, captions, step) => {
+  const [c, t] = captions[Math.min(step, captions.length - 1)];
+  slide.querySelector('.caption code').textContent = c;
+  slide.querySelector('.caption span').textContent = t;
+};
+
+const scenes = {};
+
+/* ---------------- Cena: fit paralelo ---------------- */
+scenes.fit = (slide) => {
+  const st = slide.querySelector('.stage');
+  const parts = [[0,1,0,0,1,0,1,0], [1,1,0,1,0,1,1,0], [0,0,1,0,1,1,0,0]];
+  const PY = p => 10 + p * 150, PW = 350;
+  const KX = 470, KY = c => 10 + c * 220;
+  const DX = 820;
+
+  parts.forEach((_, p) => box(st, 0, PY(p), PW, 120, `partição ${p} · núcleo ${p + 1}`));
+  [0, 1].forEach(c => box(st, KX, KY(c), 300, 200, `chave = classe ${c}`));
+  box(st, DX, 10, 300, 420, 'Driver', 'driver');
+
+  const shuffle = el(st, 'flow', '<b>⇢</b>shuffle<br>por chave', `left:360px;top:190px;width:110px`);
+  shuffle.dataset.step = 3;
+  const collect = el(st, 'flow', '<b>⇢</b>collect<br>AsMap', `left:771px;top:190px;width:48px;font-size:10px`);
+  collect.dataset.step = 5;
+
+  const modelo = el(st, 'modelo', `
+    <div class="t">montarModelo(somasPorClasse)</div>
+    <table>
+      <tr><th>classe</th><th>prior</th><th style="text-transform:none">μ</th><th style="text-transform:none">σ²</th></tr>
+      <tr><td>0</td><td>13/24</td><td>Σ<i>x</i> / <i>n</i></td><td>Σ<i>x</i>²/<i>n</i> − <i>μ</i>²</td></tr>
+      <tr><td>1</td><td>11/24</td><td>Σ<i>x</i> / <i>n</i></td><td>Σ<i>x</i>²/<i>n</i> − <i>μ</i>²</td></tr>
+    </table>
+    <p class="note" style="font-size:13px;margin-top:10px">ModeloNB: 2 classes × 4 features.<br>Pequeno o bastante para o <em>broadcast</em>.</p>`,
+    `left:${DX + 14}px;top:150px;width:276px`);
+  modelo.dataset.step = 5;
+
+  const dots = [], aggs = [], reds = [];
+  const totals = [0, 0];
+  parts.forEach((cls, p) => {
+    const counts = [0, 0];
+    cls.forEach((c, i) => {
+      counts[c]++; totals[c]++;
+      dots.push({ e: tok(st, `dot c${c}`, c), p, i, c });
+    });
+    [0, 1].forEach(c => aggs.push({ e: tok(st, `chip c${c}`, `(${c}, n=${counts[c]}, Σx, Σx²)`), p, c }));
+  });
+  [0, 1].forEach(c => reds.push({ e: tok(st, `chip big c${c}`, `(${c}, n=${totals[c]}, Σx, Σx²)`), c }));
+
+  const aggX = c => 14 + c * 172;
+  const captions = [
+    ['sc.parallelize(treino)  →  RDD[Ponto]', 'Os pontos de treino viram um RDD dividido em partições (decomposição de dados). Cada núcleo de local[k] processa uma partição, sem depender das outras.'],
+    ['.map(p => (p.label, somasDoPonto(p)))', 'Cada ponto vira um par (chave, valor): a chave é a classe e o valor são as três somas de um ponto só, Somas(1, x, x²). Esse é o Pair-RDD que o reduceByKey espera.'],
+    ['.reduceByKey(somar)  // 1ª fase: dentro da partição', 'Antes de enviar qualquer coisa pela rede, cada partição soma os pares da mesma classe (combinação local). Os 8 pontos de uma partição viram no máximo 2 registros, um por classe.'],
+    ['.reduceByKey(somar)  // shuffle', 'O shuffle redistribui os registros pela chave: tudo da classe 0 vai para um lugar e tudo da classe 1 para outro. Só 6 registros cruzam, em vez dos 24 pontos.'],
+    ['.reduceByKey(somar)  // 2ª fase: entre partições', 'As somas parciais de cada classe são somadas de novo. Como somar é associativo e comutativo, o resultado é idêntico ao do algoritmo serial.'],
+    ['.collectAsMap()  →  montarModelo(somasPorClasse)', 'collectAsMap é uma ação: só aqui o Spark executa tudo o que foi descrito antes (lazy evaluation). O Driver recebe 2 registros e calcula μ, σ² e prior, uma conta trivial.'],
+  ];
+
+  return (step) => {
+    dots.forEach(d => {
+      d.e.classList.toggle('kv', step >= 1);
+      if (step < 2) put(d.e, 22 + d.i * 40, PY(d.p) + 56);
+      else put(d.e, aggX(d.c) + 55, PY(d.p) + 52, 0, .4);
+    });
+    aggs.forEach(a => {
+      if (step < 2) put(a.e, aggX(a.c), PY(a.p) + 50, 0, .6);
+      else if (step === 2) put(a.e, aggX(a.c), PY(a.p) + 50);
+      else if (step === 3) put(a.e, KX + 20, KY(a.c) + 40 + a.p * 46);
+      else put(a.e, KX + 20, KY(a.c) + 86, 0, .8);
+    });
+    reds.forEach(r => {
+      if (step < 4) put(r.e, KX + 20, KY(r.c) + 83, 0, .7);
+      else if (step === 4) put(r.e, KX + 20, KY(r.c) + 83);
+      else put(r.e, DX + 18, 40 + r.c * 46, 1, .82);
+    });
+    setCaption(slide, captions, step);
+  };
+};
+
+/* ---------------- Cena: predict com broadcast ---------------- */
+scenes.bc = (slide) => {
+  const st = slide.querySelector('.stage');
+  const EX = 400, EY = e => 10 + e * 143;
+  const preds = [[0,1,1,0,0,1,0,1], [1,1,0,0,1,0,1,1], [0,0,1,0,1,1,0,0]];
+  const hits = [[7, 8], [8, 8], [7, 8]];
+
+  box(st, 0, 10, 300, 420, 'Driver', 'driver');
+  el(st, 'card', `<div style="font:600 14px var(--mono);color:var(--verde)">ModeloNB</div>
+     <div class="note" style="font-size:13px;margin-top:4px">classes · priors · μ · σ²<br>2 classes × 4 features</div>`,
+     'position:absolute;left:20px;top:40px;width:260px;padding:12px 16px');
+  preds.forEach((_, e) => box(st, EX, EY(e), 720, 125, `executor · núcleo ${e + 1} · partição ${e} (teste)`));
+
+  const copias = preds.map(() => tok(st, 'chip neutro', 'modeloBc.value'));
+  const dots = [];
+  preds.forEach((ps, e) => ps.forEach((c, i) => {
+    const d = tok(st, 'dot unk', '?');
+    dots.push({ d, e, i, c });
+  }));
+  const resultados = hits.map(([a, t]) => tok(st, 'chip neutro', `(acertos=${a}, total=${t})`));
+  const acc = el(st, 'note', '<span class="mono" style="color:var(--verde);font-weight:600">reduce → (22, 24)</span><br>acurácia = 22 / 24 ≈ 91,7%<br><span style="font-size:12px">(números ilustrativos)</span>',
+    'position:absolute;left:20px;top:320px;width:260px;font-size:15px');
+  acc.dataset.step = 3;
+  const semShuffle = el(st, 'flow', '<b>✓</b>sem shuffle', 'left:310px;top:205px;width:90px');
+  semShuffle.dataset.step = 2;
+
+  const captions = [
+    ['modelo: ModeloNB  // no Driver', 'Depois do fit, o modelo está no Driver e é minúsculo: 2 priors e 8 pares (μ, σ²). Os pontos de teste continuam divididos entre os executores.'],
+    ['val modeloBc = sc.broadcast(modelo)', 'O broadcast envia uma cópia somente-leitura do modelo para cada executor, uma única vez. Sem ele, o modelo seria enviado junto com cada tarefa.'],
+    ['.mapPartitions(_.map(p => preverInstancia(p.features, modeloBc.value)))', 'Cada partição classifica os seus pontos sozinha, com a cópia local do modelo. É uma transformação estreita: nenhum ponto muda de lugar, então não há shuffle.'],
+    ['.reduce { case ((a1, t1), (a2, t2)) => (a1 + a2, t1 + t2) }', 'Para a acurácia, cada partição conta (acertos, total) e o reduce soma esses pares. Só dois números por partição voltam ao Driver.'],
+  ];
+
+  return (step) => {
+    copias.forEach((c, e) => {
+      if (step < 1) put(c, 40, 70, 0, .8);
+      else put(c, EX + 18, EY(e) + 48);
+    });
+    dots.forEach(({ d, e, i, c }) => {
+      const pred = step >= 2;
+      d.classList.toggle('unk', !pred);
+      d.classList.toggle('c' + c, pred);
+      d.classList.toggle('kv', pred);
+      d.textContent = pred ? c : '?';
+      put(d, EX + 200 + i * 62, EY(e) + 50);
+    });
+    resultados.forEach((r, e) => {
+      if (step < 3) put(r, EX + 18, EY(e) + 84, 0, .8);
+      else put(r, 20, 150 + e * 44);
+    });
+    setCaption(slide, captions, step);
+  };
+};
+
+/* ---------------- Cena: intuição (aprovado x reprovado) ---------------- */
+scenes.intuicao = (slide) => {
+  const pdf = (x, m, s) => Math.exp(-((x - m) ** 2) / (2 * s * s)) / (s * Math.sqrt(2 * Math.PI));
+  const fmt = (v, d = 3) => v.toFixed(d).replace('.', ',');
+  // "Treino": 14 aprovados e 6 reprovados; cada feature resumida por média e desvio
+  const C = [
+    { nome: 'aprovado', n: 14, cor: '#0b5d3b', horas: [9, 2.5], faltas: [4, 2] },
+    { nome: 'reprovado', n: 6, cor: '#3f8f68', horas: [4, 2], faltas: [12, 4] },
+  ];
+  const novo = { horas: 5, faltas: 9 };
+  const N = C.reduce((a, c) => a + c.n, 0);
+  C.forEach(c => {
+    c.prior = c.n / N;
+    c.lh = pdf(novo.horas, ...c.horas);
+    c.lf = pdf(novo.faltas, ...c.faltas);
+    c.score = c.prior * c.lh * c.lf;
+  });
+  const soma = C[0].score + C[1].score;
+  C.forEach(c => c.post = c.score / soma);
+  const venc = C[0].post > C[1].post ? 0 : 1;
+
+  // aproximação da inversa da normal (lambda de Tukey), só para espalhar os pontos de treino
+  const z = p => 4.91 * (p ** 0.14 - (1 - p) ** 0.14);
+
+  function grafico(svg, feat, titulo, unidade, x0, x1, passo) {
+    const L = 20, R = 600, T = 30, B = 130;
+    const ymax = Math.max(...C.map(c => pdf(c[feat][0], ...c[feat]))) * 1.08;
+    const sx = x => L + (x - x0) / (x1 - x0) * (R - L);
+    const sy = y => B - y / ymax * (B - T);
+    const xn = novo[feat];
+    let h = `<text x="${L}" y="16" font-size="15" font-weight="600" fill="#1c2420" font-family="Segoe UI">${titulo}</text>`;
+    h += `<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="#c9d8cf" stroke-width="1.5"/>`;
+    for (let t = x0; t <= x1; t += (x1 - x0) / 8)
+      h += `<text x="${sx(t)}" y="${B + 52}" text-anchor="middle" font-size="11" fill="#8a958f" font-family="Segoe UI">${t}</text>`;
+    // pontos de treino (sempre visíveis)
+    C.forEach((c, k) => {
+      for (let i = 0; i < c.n; i++) {
+        const x = c[feat][0] + c[feat][1] * z((i + .5) / c.n);
+        h += `<circle cx="${sx(x)}" cy="${B + 13 + k * 14}" r="4.5" fill="${k ? '#a9d3bc' : c.cor}"/>`;
+      }
+    });
+    // gaussianas ajustadas (passo 1)
+    h += `<g data-step="1">`;
+    C.forEach((c, k) => {
+      let d = '';
+      for (let i = 0; i <= 200; i++) {
+        const x = x0 + (x1 - x0) * i / 200;
+        d += (i ? 'L' : 'M') + sx(x).toFixed(1) + ',' + sy(pdf(x, ...c[feat])).toFixed(1);
+      }
+      h += `<path d="${d}" fill="none" stroke="${c.cor}" stroke-width="2.5" ${k ? 'stroke-dasharray="7 5"' : ''}/>`;
+      h += `<line x1="${R - 190 + k * 100}" y1="12" x2="${R - 166 + k * 100}" y2="12" stroke="${c.cor}" stroke-width="2.5" ${k ? 'stroke-dasharray="7 5"' : ''}/>
+        <text x="${R - 160 + k * 100}" y="16" font-size="12" fill="${c.cor}" font-family="Segoe UI">${c.nome}</text>`;
+    });
+    h += `</g>`;
+    // aluno novo (passo 2)
+    h += `<g data-step="2">
+      <line x1="${sx(xn)}" y1="${B + 34}" x2="${sx(xn)}" y2="${T - 4}" stroke="#1c2420" stroke-dasharray="3 4"/>
+      <rect x="${sx(xn) - 26}" y="${B + 34}" width="52" height="18" rx="9" fill="#1c2420"/>
+      <text x="${sx(xn)}" y="${B + 47}" text-anchor="middle" font-size="11" fill="#fff" font-weight="600" font-family="Segoe UI">${xn} ${unidade}</text>
+    </g>`;
+    // leitura das alturas (passo 3 ou 4)
+    h += `<g data-step="${passo}">`;
+    C.forEach((c, k) => {
+      const y = pdf(xn, ...c[feat]);
+      const esq = sx(xn) > (L + R) / 2 ? k === 1 : k === 0;
+      h += `<circle cx="${sx(xn)}" cy="${sy(y)}" r="6" fill="${k ? '#fff' : c.cor}" stroke="${c.cor}" stroke-width="2.5"/>
+        <text x="${sx(xn) + (esq ? -12 : 12)}" y="${sy(y) + 4}" text-anchor="${esq ? 'end' : 'start'}" font-size="13" font-weight="600"
+          fill="${c.cor}" font-family="Consolas, monospace" paint-order="stroke" stroke="#fff" stroke-width="4">${fmt(y)}</text>`;
+    });
+    h += `</g>`;
+    svg.innerHTML = h;
+  }
+  grafico(slide.querySelector('#ch-horas'), 'horas', 'Horas de estudo por semana', 'h', 0, 16, 3);
+  grafico(slide.querySelector('#ch-faltas'), 'faltas', 'Número de faltas', 'faltas', 0, 24, 4);
+
+  const cel = (c, v, k) => `<td class="${k === venc && c ? 'win' : ''}">${v}</td>`;
+  slide.querySelector('.placar').innerHTML = `
+    <tr><th></th><th>Aprovado</th><th>Reprovado</th></tr>
+    <tr data-step="1"><td>Prior<span>${C[0].n} e ${C[1].n} de ${N} alunos</span></td>${C.map(c => `<td>${fmt(c.prior, 2)}</td>`).join('')}</tr>
+    <tr data-step="3"><td>× horas = 5<span>altura da curva</span></td>${C.map(c => `<td>${fmt(c.lh)}</td>`).join('')}</tr>
+    <tr data-step="4"><td>× faltas = 9<span>altura da curva</span></td>${C.map(c => `<td>${fmt(c.lf)}</td>`).join('')}</tr>
+    <tr data-step="5" class="tot"><td>= pontuação</td>${C.map(c => `<td>${fmt(c.score, 5)}</td>`).join('')}</tr>
+    <tr data-step="5" class="tot"><td>normalizado<span>divide pela soma</span></td>${C.map((c, k) => cel(1, Math.round(c.post * 100) + '%', k)).join('')}</tr>`;
+  slide.querySelector('.veredito').innerHTML =
+    `Previsão: <b>${C[venc].nome}</b> — mesmo com só 30% de reprovados no treino, as duas features apontam para essa classe.`;
+
+  const captions = [
+    ['', `Dados de treino: ${N} alunos já rotulados. Cada ponto é um aluno (verde escuro = aprovado, claro = reprovado).`],
+    ['', 'Treinar = resumir cada classe: uma média μ e uma variância σ² por feature (uma gaussiana) e a proporção de cada classe.'],
+    ['', 'Chega um aluno novo, sem rótulo: 5 h de estudo e 9 faltas. Aprovado ou reprovado?'],
+    ['', 'Pergunta 1: se ele fosse aprovado, quão típico seria estudar 5 h? E se fosse reprovado? Lemos a altura de cada curva.'],
+    ['', 'Pergunta 2: o mesmo para 9 faltas. Cada feature é olhada sozinha — essa é a suposição “ingênua”.'],
+    ['', 'Para o aluno novo, lemos a altura de cada curva (quão típico é o valor em cada classe), multiplicamos pelo prior e ficamos com a maior pontuação.'],
+  ];
+  return (step) => setCaption(slide, captions, step);
+};
+
+/* ===================================================================
+   Navegação
+   =================================================================== */
+const deck = document.getElementById('deck');
+const slides = [...document.querySelectorAll('.slide')];
+const renders = slides.map(s => s.dataset.scene ? scenes[s.dataset.scene](s) : null);
+let cur = 0, step = 0;
+
+
+const secNomes = { 1: 'Intuição e exemplo', 2: 'Onde dá para paralelizar', 3: 'Como paralelizamos', 4: 'DAG' };
+function secOf(i) { for (let k = i; k >= 0; k--) if (slides[k].dataset.sec) return +slides[k].dataset.sec; return 0; }
+document.querySelectorAll('[data-goto]').forEach(li => li.addEventListener('click', e => {
+  e.stopPropagation();
+  goto(slides.findIndex(s => s.dataset.sec === li.dataset.goto));
+}));
+
+function maxStep(i) { return +(slides[i].dataset.steps || 0); }
+
+function render(changedSlide) {
+  if (changedSlide) deck.classList.add('instant');
+  slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+  const s = slides[cur];
+  // slides sem data-steps mostram tudo de uma vez
+  const ef = maxStep(cur) ? step : 99;
+  s.querySelectorAll('[data-step]').forEach(e => e.classList.toggle('on', ef >= +e.dataset.step));
+  if (renders[cur]) renders[cur](ef);
+  if (changedSlide) { void deck.offsetWidth; deck.classList.remove('instant'); }
+
+  const sec = secOf(cur);
+  document.getElementById('secname').textContent = sec ? `${String(sec).padStart(2, '0')} · ${secNomes[sec]}` : 'Computação Escalável — UEL';
+  document.getElementById('pagenum').textContent = `${cur + 1} / ${slides.length}`;
+  document.getElementById('progress').style.width = `${(cur + (maxStep(cur) ? step / (maxStep(cur) + 1) : 0)) / (slides.length - 1) * 100}%`;
+  document.getElementById('stepdots').innerHTML = maxStep(cur)
+    ? Array.from({ length: maxStep(cur) + 1 }, (_, k) => `<i class="${k <= step ? 'on' : ''}"></i>`).join('') : '';
+  history.replaceState(null, '', `#${cur + 1}${step ? '.' + step : ''}`);
+}
+
+function next() {
+  if (step < maxStep(cur)) { step++; render(false); }
+  else if (cur < slides.length - 1) { cur++; step = 0; render(true); }
+}
+function prev() {
+  if (step > 0) { step--; render(false); }
+  else if (cur > 0) { cur--; step = maxStep(cur); render(true); }
+}
+function goto(i, st = 0) { cur = Math.max(0, Math.min(slides.length - 1, i)); step = Math.min(st, maxStep(cur)); render(true); }
+
+document.addEventListener('keydown', e => {
+  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+  else if (e.key === 'Home') goto(0);
+  else if (e.key === 'End') goto(slides.length - 1, 99);
+  else if (e.key === 'f') document.documentElement.requestFullscreen?.();
+});
+deck.addEventListener('click', e => (e.clientX > window.innerWidth / 3 ? next() : prev()));
+
+function fit() {
+  const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+  deck.style.transform = `scale(${s})`;
+}
+window.addEventListener('resize', fit);
+fit();
+
+const [h1, h2] = location.hash.slice(1).split('.');
+goto((parseInt(h1) || 1) - 1, parseInt(h2) || 0);
+</script>
+</body>
+</html>

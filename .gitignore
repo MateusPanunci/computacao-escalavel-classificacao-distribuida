@@ -28,8 +28,9 @@ build/
 *.ear
 
 ### --- Scala & sbt Build Artifacts ---
-project/target/
-project/project/
+**/project/target/
+**/project/project/
+metals.sbt
 .bsp/
 .bloop/
 .metals/
@@ -58,3 +59,13 @@ data/
 !Dados/*.csv
 !naive-bayes/saida/tempos_*.csv
 !regressao-logistica/saida/tempos_*.csv
+
+### --- LaTeX Build Artifacts ---
+*.aux
+*.out
+*.synctex.gz
+*.toc
+*.fls
+*.fdb_latexmk
+*.bbl
+*.blg
