@@ -33,17 +33,17 @@ Conforme os requisitos da disciplina, o desenvolvimento foi dividido em duplas r
 
 ## Tecnologias e Ambiente
 
-* **Linguagem / Framework:** *(A definir: Java com `ExecutorService`/`ForkJoin` ou Scala com Apache Spark)*
-* **Ambiente de Execução:** Local (recursos e threads controlados na mesma máquina física)
+* **Linguagem / Framework:** Scala 2.12.18 com Apache Spark 3.5.0 (RDDs e Pair-RDDs), build com `sbt`
+* **Ambiente de Execução:** Local, com `local[k]` (k núcleos da mesma máquina física) e memória da JVM fixa
+* **Gráficos:** Python (`matplotlib`) a partir dos CSVs de tempo gerados pelos benchmarks
 
 ---
 
 ## Cronograma e Entregas
 
 * **25/10:** Submissão do repositório inicial e registro dos temas.
-* **12/11:** Entrega do código-fonte, scripts de benchmark e relatório técnico final.
-* **13/11:** Apresentação final do projeto em aula.
+* **04/12:** Entrega do relatório técnico final (Google Classroom) e apresentação final do projeto em aula (cerca de 20 minutos por grupo).
 
 ---
 
-> *Nota: Os códigos de implementação dos algoritmos, os scripts de automação dos experimentos e as instruções detalhadas de compilação/execução serão disponibilizados neste repositório até o dia **12/11**.*
+> *Nota: As instruções de compilação e execução de cada algoritmo estão no README da pasta correspondente (`naive-bayes/`, `regressao-logistica/`). O relatório fica em `relatorio/` e os slides da apresentação em `apresentacao/`.*
