@@ -46,7 +46,7 @@
 
 \usepackage{geometry}
 \geometry{a4paper,
-        width=150mm,
+        width=170mm,
         top=20mm,
         bottom=40mm,
         bindingoffset=3mm
@@ -57,10 +57,10 @@
 \fancyhead[L]{\noindent{\Large \textbf{Ciência de Dados e Inteligência Artificial}}\\
                 {\normalsize \textbf{Disciplina:} Computação Escalável} \\
                 {\normalsize \textbf{Professor:} Larissa C. Shimomura}}
-\fancyhead[R]{\includegraphics[width = 0.4\textwidth]{logo_uel.png}}
+\fancyhead[R]{\includegraphics[width = 60mm]{logo_uel.png}}
 \renewcommand{\headrulewidth}{0pt}
 \setlength{\headsep}{2.5cm}
-\fancyheadoffset{1cm}
+\fancyheadoffset{0pt}
 
 \lstset {
 	basicstyle=\fontfamily{cmtt}\selectfont\small,
@@ -88,6 +88,7 @@
 }
 
 \setstretch{1.2}
+\setlength{\emergencystretch}{3em}
 \titleformat{\section}{\normalfont\bfseries\uppercase}{\thesection.}{1em}{}
 \titleformat{\subsection}{\normalfont\bfseries}{\thesubsection}{1em}{}
 \titleformat{\subsubsection}{\normalfont\bfseries}{\thesubsubsection}{1em}{}
@@ -109,7 +110,7 @@ Neste trabalho, escolheu-se a tarefa de classificação supervisionada binária.
 
 Para o estudo comparativo de escalabilidade e eficiência computacional, o grupo selecionou dois algoritmos clássicos com estruturas de execução distintas: o Naive Bayes Gaussiano e a Regressão Logística. O Naive Bayes é um classificador probabilístico generativo cujo treinamento pode ser formulado em uma única passagem sobre os dados, a partir do acúmulo de somas suficientes por classe \cite{chu2006}. A Regressão Logística, por sua vez, é um modelo discriminativo cujo treinamento costuma depender de otimização iterativa sobre os dados, exigindo múltiplas atualizações de parâmetros até a convergência ou até um limite fixo de iterações \cite{chu2006,meng2016}. Essa diferença estrutural permite observar, sob a mesma interface de programação e sob os mesmos dados, como algoritmos de passagem única e algoritmos iterativos respondem ao aumento gradual do número de registros.
 
-Este relatório está organizado da seguinte forma. Na Seção 2, apresentam-se os fundamentos teóricos, a interface comum adotada pelo grupo e as decisões de paralelização de cada algoritmo. Na Seção 3, descrevem-se os dois conjuntos de dados sintéticos utilizados, a linguagem adotada e a configuração do ambiente experimental. Na Seção 4, reserva-se a apresentação dos gráficos e da análise de escalabilidade em prosa após a conclusão de todos os experimentos. Por fim, na Seção 5, reservam-se as considerações finais e conclusões, seguidas pela declaração de uso de Inteligência Artificial.
+Este relatório está organizado da seguinte forma. Na Seção 2, apresentam-se os fundamentos teóricos, a interface comum adotada pelo grupo e as decisões de paralelização de cada algoritmo. Na Seção 3, descrevem-se os dois conjuntos de dados sintéticos utilizados, a linguagem adotada e a configuração do ambiente experimental. Na Seção 4, apresentam-se os gráficos e a análise comparativa de escalabilidade dos dois algoritmos. Por fim, na Seção 5, sintetizam-se as conclusões do estudo, seguidas pela declaração de uso de Inteligência Artificial.
 
 % ============================================================================
 % ============================================================================
@@ -253,11 +254,11 @@ Em ambos os arquivos, a classe de cada linha é sorteada de forma uniforme entre
 % ============================================================================
 \subsection{Linguagem e Configuração do Ambiente}
 
-Os algoritmos foram desenvolvidos em Scala 2.12.18 sobre o Apache Spark 3.5.0 (\texttt{spark-sql}), com compilação e gerenciamento de dependências realizados via \texttt{sbt}. A execução ocorre em modo local (\texttt{local[k]}) em processo JVM separado (\texttt{run / fork := true}), com limite fixo de memória de 2 GB (\texttt{-Xms2g -Xmx2g}).
+Os algoritmos foram desenvolvidos em Scala 2.12.18 e Apache Spark 3.5.0 (\texttt{spark-sql}), com compilação e gerenciamento de dependências realizados via \texttt{sbt}. A execução ocorre em modo local (\texttt{local[k]}) em processo JVM separado (\texttt{run / fork := true}), com limite fixo de memória de 2 GB (\texttt{-Xms2g -Xmx2g}).
 
 Para isolar o tempo efetivo dos algoritmos e lidar com a avaliação preguiçosa (\textit{Lazy Evaluation}) do Spark \cite{zaharia2012,karau2015}, o programa de medição (\texttt{RunnerBenchmark.scala}) executa a inicialização da \texttt{SparkSession}, a leitura dos arquivos CSV e o particionamento inicial fora do cronômetro. Antes de cada medição, os RDDs de treino e de teste são materializados nos executores por meio de \texttt{localCheckpoint()} seguido da ação \texttt{count()}, impedindo que o custo de envio dos dados do \textit{Driver} contamine o tempo medido. Durante a medição, cronometram-se separadamente a chamada \texttt{fit} e a chamada \texttt{predict} seguida de \texttt{count()}.
 
-Antes de iniciar o registro dos tempos de cada conjunto de dados, executam-se 30 rodadas de aquecimento sobre 150.000 pontos para estabilizar a compilação \textit{Just-In-Time} (JIT) da JVM. Observou-se nos testes preliminares que, sem esse aquecimento, as primeiras medições nos menores tamanhos incorporavam tempo adicional ligado à compilação inicial do código. Para cada volume de dados, o tempo registrado corresponde à mediana de 5 repetições consecutivas. A Tabela \ref{tab:ambiente} resume as especificações da máquina física única a ser preenchida após a bateria comparativa final com ambos os algoritmos.
+Antes de iniciar o registro dos tempos de cada conjunto de dados, executam-se 30 rodadas de aquecimento sobre 150.000 pontos para estabilizar a compilação \textit{Just-In-Time} (JIT) da JVM. Observou-se nos testes preliminares que, sem esse aquecimento, as primeiras medições nos menores tamanhos incorporavam tempo adicional ligado à compilação inicial do código. Para cada volume de dados, o tempo registrado corresponde à mediana de 5 repetições consecutivas. A Tabela \ref{tab:ambiente} resume as especificações da máquina física única utilizada na bateria comparativa final com ambos os algoritmos.
 
 \begin{table}[H]
 \centering
@@ -267,11 +268,11 @@ Antes de iniciar o registro dos tempos de cada conjunto de dados, executam-se 30
 \toprule
 \textbf{Parâmetro} & \textbf{Especificação} \\
 \midrule
-Processador (CPU) & \textit{[Preencher modelo e frequência da máquina de referência]} \\
-Núcleos configurados no Spark & \texttt{local[4]} \textit{[confirmar valor final adotado para ambos os algoritmos]} \\
-Memória RAM do sistema / JVM & \textit{[Preencher RAM física]} / \texttt{-Xms2g -Xmx2g} (2 GB fixos) \\
-Sistema Operacional e JDK & \textit{[Preencher OS e versão do Java, ex.: OpenJDK 17 ou 21]} \\
-Isolamento de processos & Execução realizada sem aplicações concorrentes em segundo plano. \\
+Processador (CPU) & Intel Core i5-12450HX (12\textsuperscript{a} geração, 12 \textit{threads}, frequência máxima de 4,40 GHz) \\
+Núcleos configurados no Spark & \texttt{local[4]} (4 partições por RDD para ambos os algoritmos) \\
+Memória RAM do sistema / JVM & 16 GB RAM (15 GiB disponíveis ao sistema) / \texttt{-Xms2g -Xmx2g} (2 GB fixos) \\
+Sistema Operacional e JDK & Zorin OS 18.2 (Linux) / OpenJDK 21.0.13.1 \\
+Isolamento de processos & Execução sequencial dos dois benchmarks na mesma máquina física, sem aplicações concorrentes em segundo plano. \\
 \bottomrule
 \end{tabularx}
 \caption{Especificações da máquina física única e do ambiente de execução dos experimentos finais.}
@@ -281,32 +282,64 @@ Isolamento de processos & Execução realizada sem aplicações concorrentes em 
 % ============================================================================
 \section{Análise de Escalabilidade}
 
+Os experimentos de escalabilidade foram conduzidos em sequência na máquina descrita na Tabela \ref{tab:ambiente}, avaliando ambos os classificadores de 10.000 a 150.000 registros (um aumento de 15 vezes no volume de dados) com divisão determinística de 80\% para treinamento e 20\% para teste. As Figuras \ref{fig:esc_normal} e \ref{fig:esc_exponencial} apresentam a evolução do tempo total de execução (treinamento somado à predição) para o Dataset Normal e para o Dataset Exponencial, respectivamente.
+
 \begin{figure}[H]
 \centering
-\fbox{\parbox{0.88\textwidth}{\centering\vspace{1.4cm}\textit{[Inserir gráfico final \texttt{escalabilidade\_normal.png} contendo as séries comparativas de Naive Bayes e Regressão Logística no Dataset Normal]}\vspace{1.4cm}}}
-\caption{Comportamento de escalabilidade (Tamanho do Dataset em função do Tempo de Execução) para o Dataset Normal.}
+\includegraphics[width=0.96\textwidth]{../saida/graficos/escalabilidade_normal.png}
+\caption{Comportamento de escalabilidade (Tamanho do Dataset em função do Tempo de Execução Total) para o Dataset Normal.}
 \label{fig:esc_normal}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\fbox{\parbox{0.88\textwidth}{\centering\vspace{1.4cm}\textit{[Inserir gráfico final \texttt{escalabilidade\_exponencial.png} contendo as séries comparativas de Naive Bayes e Regressão Logística no Dataset Exponencial]}\vspace{1.4cm}}}
-\caption{Comportamento de escalabilidade (Tamanho do Dataset em função do Tempo de Execução) para o Dataset Exponencial.}
+\includegraphics[width=0.96\textwidth]{../saida/graficos/escalabilidade_exponencial.png}
+\caption{Comportamento de escalabilidade (Tamanho do Dataset em função do Tempo de Execução Total) para o Dataset Exponencial.}
 \label{fig:esc_exponencial}
 \end{figure}
 
-\noindent\textit{[Espaço reservado para a análise comparativa de escalabilidade após a execução de todos os benchmarks.]}
+Observa-se nas Figuras \ref{fig:esc_normal} e \ref{fig:esc_exponencial} uma separação consistente de aproximadamente uma ordem de grandeza entre os tempos totais dos dois algoritmos. No Dataset Normal, o Naive Bayes evolui de $30{,}19\text{ ms}$ em 10.000 pontos para $42{,}24\text{ ms}$ em 150.000 pontos (fator de crescimento de $1{,}40\times$), enquanto a Regressão Logística evolui de $442{,}65\text{ ms}$ para $561{,}03\text{ ms}$ (fator de $1{,}27\times$). No Dataset Exponencial, verifica-se padrão semelhante: o Naive Bayes passa de $22{,}91\text{ ms}$ para $37{,}96\text{ ms}$ ($1{,}66\times$) e a Regressão Logística passa de $448{,}63\text{ ms}$ para $577{,}51\text{ ms}$ ($1{,}29\times$). Assim, a Regressão Logística demandou entre $13{,}3$ e $19{,}6$ vezes mais tempo total que o Naive Bayes ao longo da faixa avaliada.
+
+Para compreender a origem dessa diferença e a taxa de crescimento observada, as Figuras \ref{fig:decomp_nb} e \ref{fig:decomp_rl} decompõem o tempo total de cada classificador em suas parcelas de treinamento (\texttt{fit}) e de inferência (\texttt{predict}) nos dois conjuntos de dados.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../saida/graficos/decomposicao_fit_predict_naive_bayes.png}
+\caption{Decomposição do tempo de execução entre treinamento (\texttt{fit}) e predição (\texttt{predict}) para o Naive Bayes nos dois conjuntos de dados.}
+\label{fig:decomp_nb}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../saida/graficos/decomposicao_fit_predict_regressao_logistica.png}
+\caption{Decomposição do tempo de execução entre treinamento (\texttt{fit}) e predição (\texttt{predict}) para a Regressão Logística nos dois conjuntos de dados.}
+\label{fig:decomp_rl}
+\end{figure}
+
+A decomposição apresentada nas Figuras \ref{fig:decomp_nb} e \ref{fig:decomp_rl} evidencia que a discrepância entre os dois algoritmos concentra-se na etapa de treinamento. No Naive Bayes, a formulação em \textit{Summation Form} permite concluir o ajuste dos parâmetros em uma única passagem distribuída sobre o RDD (\texttt{map} seguido de \texttt{reduceByKey} e \texttt{collectAsMap}) \cite{chu2006,karau2015}. Com isso, o tempo de \texttt{fit} cresce de $19{,}51\text{ ms}$ para $31{,}72\text{ ms}$ no Dataset Normal e de $13{,}95\text{ ms}$ para $30{,}24\text{ ms}$ no Dataset Exponencial, respondendo por aproximadamente 61\% a 80\% do tempo total conforme o volume de dados aumenta. Na Regressão Logística, por outro lado, o treinamento executa 100 iterações síncronas de descida do gradiente em lote \cite{chu2006,meng2016}. Cada iteração dispara um novo ciclo de \textit{broadcast}, varredura nas partições (\texttt{mapPartitions}) e agregação no \textit{Driver} (\texttt{reduce}), acumulando um tempo de \texttt{fit} entre $437{,}42\text{ ms}$ e $555{,}70\text{ ms}$ no Dataset Normal e entre $443{,}59\text{ ms}$ e $571{,}99\text{ ms}$ no Dataset Exponencial. Esse custo iterativo representa cerca de 99\% do tempo total da Regressão Logística em todos os tamanhos avaliados.
+
+Em contraste com o treinamento, a etapa de predição exibe comportamento estável e custo reduzido em ambos os algoritmos. Por empregar \texttt{sc.broadcast} combinado à transformação estreita \texttt{mapPartitions}, sem movimentação de registros entre partições (\textit{shuffle}) \cite{zaharia2012,karau2015}, o tempo de \texttt{predict} manteve-se praticamente constante de 10.000 a 150.000 registros (entre $8{,}35\text{ ms}$ e $10{,}98\text{ ms}$ no Naive Bayes para o Dataset Normal e entre $6{,}94\text{ ms}$ e $9{,}39\text{ ms}$ para o Exponencial). Na Regressão Logística, a predição mostrou-se ainda mais rápida, oscilando entre $5{,}05\text{ ms}$ e $6{,}93\text{ ms}$ no Normal e entre $4{,}83\text{ ms}$ e $6{,}00\text{ ms}$ no Exponencial. Essa pequena vantagem na inferência decorre do menor custo aritmético por amostra na Regressão Logística, que requer apenas um produto escalar e uma avaliação da função sigmoide, ao passo que o Naive Bayes calcula a soma de log-densidades Gaussianas separadamente para cada classe.
+
+Outro aspecto relevante observado nos experimentos é o crescimento sublinear do tempo total frente ao aumento de 15 vezes no número de amostras (fatores entre $1{,}27\times$ e $1{,}66\times$). Esse comportamento indica que, na faixa de 10.000 a 150.000 registros com quatro atributos contínuos, uma fração considerável do tempo medido corresponde ao custo fixo de coordenação do Spark, incluindo o agendamento de tarefas, a sincronização entre estágios, o gerenciamento de variáveis de \textit{broadcast} e o retorno dos resultados ao \textit{Driver} \cite{zaharia2012,karau2015}. Na Regressão Logística, esse custo fixo repete-se 100 vezes durante o \texttt{fit} (cerca de $4{,}4\text{ ms}$ por iteração já em 10.000 pontos), o que explica por que o acréscimo de carga aritmética até 150.000 pontos produz uma elevação proporcionalmente menor em relação à linha de base. Pequenas oscilações pontuais entre volumes consecutivos, como a leve redução da Regressão Logística entre 90.000 e 100.000 registros no Dataset Normal, são compatíveis com variações de escalonamento de \textit{threads} do sistema operacional e ciclos de coleta de lixo da JVM nessa escala de milissegundos.
+
+Por fim, a comparação entre o Dataset Normal e o Dataset Exponencial mostra que a alteração na distribuição estatística dos atributos não modifica o perfil de desempenho computacional de nenhum dos classificadores. Em 150.000 pontos, os tempos totais permanecem próximos entre os dois conjuntos ($42{,}24\text{ ms}$ contra $37{,}96\text{ ms}$ no Naive Bayes; $561{,}03\text{ ms}$ contra $577{,}51\text{ ms}$ na Regressão Logística), visto que a quantidade de operações aritméticas por instância e o volume de comunicação entre partições são idênticos. O efeito da mudança de distribuição manifesta-se na qualidade preditiva: enquanto ambos os modelos atingem $99{,}34\%$ de acurácia no Dataset Normal, no Dataset Exponencial a acurácia reduz-se para $88{,}50\%$ no Naive Bayes e $88{,}45\%$ na Regressão Logística, refletindo a maior sobreposição entre as duas classes nesse cenário.
 
 % ============================================================================
 \section{Conclusões}
 
-\noindent\textit{[Espaço reservado para as considerações finais e conclusões após a execução de todos os benchmarks.]}
+Este trabalho implementou e avaliou, sob um contrato comum em Scala e Apache Spark (\texttt{Classificador[M]}), dois algoritmos clássicos de classificação supervisionada binária com estruturas de paralelização distintas: o Naive Bayes Gaussiano e a Regressão Logística. A adoção da interface compartilhada e do mesmo protocolo experimental, com aquecimento prévio da JVM, materialização dos RDDs via \texttt{localCheckpoint()} e execução sequencial na mesma máquina física, permitiu uma comparação controlada entre uma estratégia de passagem única e uma estratégia iterativa.
+
+Os testes de validação contra implementações sequenciais de referência confirmaram a correção matemática das duas soluções paralelas, registrando zero divergência nas predições sobre 30.000 amostras de teste em ambos os conjuntos de dados, com diferenças numéricas nos parâmetros restritas à precisão de ponto flutuante IEEE 754 (ordem de $10^{-13}$ a $10^{-16}$). No plano da eficiência computacional, os experimentos mostraram que o custo de coordenação por iteração no Apache Spark é o fator determinante na comparação entre os dois métodos: enquanto o Naive Bayes conclui treinamento e inferência em menos de $43\text{ ms}$ para 150.000 registros, a Regressão Logística demanda cerca de $561\text{ ms}$ a $578\text{ ms}$, com 99\% desse tempo concentrado nas 100 rodadas síncronas de atualização do gradiente.
+
+A etapa de predição, implementada nos dois algoritmos com \textit{broadcast} do modelo e \texttt{mapPartitions} sem \textit{shuffle}, confirmou a adequação de transformações estreitas para inferência paralela, mantendo-se estável entre $5\text{ ms}$ e $11\text{ ms}$ em toda a faixa avaliada. Verificou-se ainda que a troca de uma distribuição Gaussiana simétrica por uma distribuição Exponencial assimétrica não alterou o comportamento de escalabilidade dos algoritmos, impactando apenas a acurácia final de forma equivalente em ambos os modelos. Como trabalhos futuros, destaca-se a avaliação com volumes de dados na escala de milhões de registros e maior dimensionalidade, cenário em que o custo computacional por partição supera o custo fixo de agendamento do Spark, bem como a análise de critérios de parada antecipada na Regressão Logística e de escalabilidade forte variando o número de núcleos em \textit{cluster} distribuído.
 
 % ============================================================================
 \newpage
 \section*{Declaração de Uso de IA}
 
-Em conformidade com a Seção 5.1 das instruções da disciplina, declara-se que ferramentas de Inteligência Artificial não foram utilizadas na implementação da lógica paralela ou sequencial do algoritmo Naive Bayes (\texttt{NaiveBayesFit.scala}, \texttt{NaiveBayesPredict.scala} e \texttt{NaiveBayes.scala}), sendo esses módulos desenvolvidos pelos integrantes da dupla, conforme registrado no histórico de commits do repositório GitHub. O apoio de Inteligência Artificial restringiu-se aos arquivos auxiliares permitidos pela política da disciplina, listados na Tabela \ref{tab:uso_ia}.
+{\sloppy
+Em conformidade com a Seção 5.1 das instruções da disciplina, declara-se que ferramentas de Inteligência Artificial não foram utilizadas na implementação da lógica paralela ou sequencial dos algoritmos de classificação. Na Dupla 1, os módulos \texttt{NaiveBayesFit.scala}, \texttt{NaiveBayesPredict.scala} e \texttt{NaiveBayes.scala}, bem como, na Dupla 2, os módulos \texttt{FuncoesRL.scala}, \texttt{RegressaoLogisticaFit.scala}, \texttt{RegressaoLogisticaPredict.scala} e \texttt{RegressaoLogisticaSequencial.scala}, foram desenvolvidos pelos integrantes do grupo, conforme registrado no histórico de commits do repositório GitHub. O apoio de Inteligência Artificial restringiu-se aos arquivos auxiliares permitidos pela política da disciplina, listados nas Tabelas \ref{tab:uso_ia} e \ref{tab:uso_ia_d2}.
+\par}
 
 \begin{table}[H]
 \centering
@@ -334,11 +367,32 @@ Em conformidade com a Seção 5.1 das instruções da disciplina, declara-se que
 \path{scripts/gerar_graficos.py} & Script Python compartilhado na raiz para geração automatizada dos gráficos de escalabilidade a partir dos CSVs. \\
 \bottomrule
 \end{tabularx}
-\caption{Registro dos arquivos auxiliares em que houve apoio de Inteligência Artificial (Dupla 1).}
+\caption{Registro dos arquivos auxiliares em que houve apoio de Inteligência Artificial (Dupla 1, Naive Bayes).}
 \label{tab:uso_ia}
 \end{table}
 
-\noindent\textit{[Espaço reservado para a Dupla 2 declarar se houve uso de IA em seus arquivos auxiliares de I/O, setup ou scripts de teste.]}
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\scriptsize}p{6.5cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\normalsize\textbf{Arquivo(s)} & \normalsize\textbf{Finalidade do uso de IA} \\
+\midrule
+\path{regressao-logistica/build.sbt}\newline
+\path{regressao-logistica/project/build.properties} & Configuração do ambiente \texttt{sbt}, versões Scala/Spark e parâmetros da JVM para Java 17/21, no mesmo padrão do Naive Bayes. \\
+\addlinespace[4pt]
+\path{regressao-logistica/src/main/scala/RunnerBenchmark.scala} & Automação da bateria de testes de escalabilidade (\texttt{10k} a \texttt{150k}), aquecimento da JVM e gravação dos CSVs de tempos. \\
+\addlinespace[4pt]
+\path{regressao-logistica/src/main/scala/RegressaoLogisticaTestPredict.scala}\newline
+\path{regressao-logistica/src/main/scala/RegressaoLogisticaTestFit.scala} & Scripts de automação dos testes de validação (sequencial e paralelo) e registro do histórico em arquivo de texto. \\
+\addlinespace[4pt]
+\path{regressao-logistica/src/main/scala/RegressaoLogistica.scala} & Ligação entre a interface \texttt{Classificador[ModeloRL]} e as funções \texttt{fitParalelo} e \texttt{predictParalelo}, apenas delegação sem lógica do algoritmo. \\
+\bottomrule
+\end{tabularx}
+\caption{Registro dos arquivos auxiliares em que houve apoio de Inteligência Artificial (Dupla 2, Regressão Logística).}
+\label{tab:uso_ia_d2}
+\end{table}
 
 % ============================================================================
 \newpage
