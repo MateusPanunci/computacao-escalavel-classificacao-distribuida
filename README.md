@@ -65,8 +65,8 @@ Conforme os requisitos da disciplina, o desenvolvimento foi dividido em duplas r
 │   └── gerar_graficos.py                   # Geração automatizada dos gráficos (individuais e comparativos NB x RL)
 │
 ├── relatorio/                              # Relatório técnico final em LaTeX e PDF
-│   ├── relatorio_final_rascunho.tex
-│   └── relatorio_final_rascunho.pdf
+│   ├── relatorio_final.tex
+│   └── relatorio_final.pdf
 │
 ├── apresentacao/                           # Slides da apresentação final em HTML
 │   └── index.html
