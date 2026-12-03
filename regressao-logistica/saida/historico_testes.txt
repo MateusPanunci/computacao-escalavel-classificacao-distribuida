@@ -1,0 +1,26 @@
+============================================================
+Data/Hora : 2026-12-03 10:41:55
+Executor  : TesteFit
+Status    : SUCESSO
+------------------------------------------------------------
+Dataset: dataset_normal.csv (treino=120000, teste=30000)
+Master Spark: local[4] (partições: 4)
+Maior diferença modelo (Sequencial vs Paralelo): 9.992e-16
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 99.34%
+Acurácia Paralela:   99.34%
+Modelo treinado (paralelo):
+  pesos=0.7796734990989506, 0.7794919904067211, 0.778992318983503, 0.7823928685285757 intercepto=0.0017156257951132898
+Arquivo salvo em:    saida/predicoes_fit_normal.csv
+
+Dataset: dataset_exponencial.csv (treino=120000, teste=30000)
+Master Spark: local[4] (partições: 4)
+Maior diferença modelo (Sequencial vs Paralelo): 2.220e-16
+Divergências predição (Sequencial vs Paralelo): 0
+Acurácia Sequencial: 88.45%
+Acurácia Paralela:   88.45%
+Modelo treinado (paralelo):
+  pesos=0.317905043294153, 0.31479795366538704, 0.3198353774885299, 0.3161748536888621 intercepto=-1.267010994291928
+Arquivo salvo em:    saida/predicoes_fit_exponencial.csv
+============================================================
+
