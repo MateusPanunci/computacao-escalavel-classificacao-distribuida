@@ -1,5 +1,4 @@
 // Versão sem Spark: uma única thread
-// Predict a ser implementado.
 
 object RegressaoLogisticaSequencial {
     
@@ -16,6 +15,8 @@ object RegressaoLogisticaSequencial {
         modelo
     }
 
-    //TODO: classificar cada ponto com o def classificar do FuncoesRL.scala
-    def predictSequencial(dados: Seq[Ponto], modelo: ModeloRL): Seq[Int] = ???
+    // Classifica cada ponto de teste, via map, usando o modelo treinado
+    def predictSequencial(dados: Seq[Ponto], modelo: ModeloRL): Seq[Int] = {
+        dados.map(ponto => FuncoesRL.classificar(modelo, ponto.features))
+    }
 }
