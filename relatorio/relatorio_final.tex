@@ -181,7 +181,7 @@ Na implementação computacional, o produto sucessivo de densidades pequenas pod
 \label{eq:log_score}
 \end{equation}
 
-Para ilustrar o funcionamento da Eq. (\ref{eq:log_score}), considere um modelo com duas classes equiprováveis ($P(C=0) = P(C=1) = 0{,}5$), médias $\mu_0 = -1{,}5$ e $\mu_1 = 1{,}5$ e variância $\sigma^2 = 1{,}44$ em cada atributo. Para o ponto $\mathbf{x} = (1{,}2,\; 0{,}8,\; -0{,}3,\; 1{,}5)$, mesmo que o terceiro atributo ($-0{,}3$) esteja ligeiramente mais próximo da média da classe $0$, a soma das contribuições dos quatro atributos resulta em $\text{score}(0 \mid \mathbf{x}) = -13{,}09$ e $\text{score}(1 \mid \mathbf{x}) = -6{,}42$. Como $-6{,}42 > -13{,}09$, o classificador atribui o ponto à classe $1$.
+%Para ilustrar o funcionamento da Eq. (\ref{eq:log_score}), considere um modelo com duas classes equiprováveis ($P(C=0) = P(C=1) = 0{,}5$), médias $\mu_0 = -1{,}5$ e $\mu_1 = 1{,}5$ e variância $\sigma^2 = 1{,}44$ em cada atributo. Para o ponto $\mathbf{x} = (1{,}2,\; 0{,}8,\; -0{,}3,\; 1{,}5)$, mesmo que o terceiro atributo ($-0{,}3$) esteja ligeiramente mais próximo da média da classe $0$, a soma das contribuições dos quatro atributos resulta em $\text{score}(0 \mid \mathbf{x}) = -13{,}09$ e $\text{score}(1 \mid \mathbf{x}) = -6{,}42$. Como $-6{,}42 > -13{,}09$, o classificador atribui o ponto à classe $1$.
 
 A paralelização do Naive Bayes foi construída sobre a decomposição de dados \cite{mattson2004} em RDDs, dividindo os registros entre as partições gerenciadas pelos núcleos do ambiente Spark. Nas subseções seguintes, detalham-se as decisões adotadas para o treinamento, para a predição e para a validação do algoritmo.
 
@@ -283,26 +283,30 @@ Os algoritmos foram desenvolvidos em Scala 2.12.18 e Apache Spark 3.5.0 (\texttt
 
 Para isolar o tempo efetivo dos algoritmos e lidar com a avaliação preguiçosa (\textit{Lazy Evaluation}) do Spark \cite{zaharia2012,karau2015}, o programa de medição (\texttt{RunnerBenchmark.scala}) executa a inicialização da \texttt{SparkSession}, a leitura dos arquivos CSV e o particionamento inicial fora do cronômetro. Antes de cada medição, os RDDs de treino e de teste são materializados nos executores por meio de \texttt{localCheckpoint()} seguido da ação \texttt{count()}, evitando que o tempo de envio dos dados do \textit{Driver} interfira no tempo medido. Durante a medição, cronometram-se separadamente a chamada \texttt{fit} e a chamada \texttt{predict} seguida de \texttt{count()}.
 
-Antes de iniciar o registro dos tempos de cada conjunto de dados, executam-se 30 rodadas de aquecimento sobre 150.000 pontos para estabilizar a compilação \textit{Just-In-Time} (JIT) da JVM. Observou-se nos testes preliminares que, sem esse aquecimento, as primeiras medições nos menores tamanhos incorporavam tempo adicional ligado à compilação inicial do código. Para cada volume de dados, o tempo registrado corresponde à mediana de 5 repetições consecutivas. A Tabela \ref{tab:ambiente} resume as especificações da máquina física única utilizada na bateria comparativa final com ambos os algoritmos.
 
 \begin{table}[H]
-\centering
-\footnotesize
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Parâmetro} & \textbf{Especificação} \\
-\midrule
-Processador (CPU) & Intel Core i5-12450HX (12\textsuperscript{a} geração, 12 \textit{threads}, frequência máxima de 4,40 GHz) \\
-Núcleos configurados no Spark & \texttt{local[4]} (4 partições por RDD para ambos os algoritmos) \\
-Memória RAM do sistema / JVM & 16 GB RAM (15 GiB disponíveis ao sistema) / \texttt{-Xms2g -Xmx2g} (2 GB fixos) \\
-Sistema Operacional e JDK & Zorin OS 18.2 (Linux) / OpenJDK 21.0.13.1 \\
-Isolamento de processos & Execução sequencial dos dois benchmarks na mesma máquina física, sem aplicações concorrentes em segundo plano. \\
-\bottomrule
-\end{tabularx}
-\caption{Especificações da máquina física única e do ambiente de execução dos experimentos finais.}
-\label{tab:ambiente}
+	\caption{Especificações da máquina física única e do ambiente de execução dos experimentos finais.}
+	\label{tab:ambiente}
+	\centering
+	\footnotesize
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}X@{}}
+		\toprule
+		\textbf{Parâmetro} & \textbf{Especificação} \\
+		\midrule
+		Processador (CPU) & Intel Core i5-12450HX (12\textsuperscript{a} geração, 12 \textit{threads}, frequência máxima de 4,40 GHz) \\
+		Núcleos configurados no Spark & \texttt{local[4]} (4 partições por RDD para ambos os algoritmos) \\
+		Memória RAM do sistema / JVM & 16 GB RAM (15 GiB disponíveis ao sistema) / \texttt{-Xms2g -Xmx2g} (2 GB fixos) \\
+		Sistema Operacional e JDK & Zorin OS 18.2 (Linux) / OpenJDK 21.0.13.1 \\
+		Isolamento de processos & Execução sequencial dos dois benchmarks na mesma máquina física, sem aplicações concorrentes em segundo plano. \\
+		\bottomrule
+	\end{tabularx}
 \end{table}
+
+
+Antes de iniciar o registro dos tempos de cada conjunto de dados, executam-se 30 rodadas de aquecimento sobre 150.000 pontos para estabilizar a compilação \textit{Just-In-Time} (JIT) da JVM. Observou-se nos testes preliminares que, sem esse aquecimento, as primeiras medições nos menores tamanhos incorporavam tempo adicional ligado à compilação inicial do código. Para cada volume de dados, o tempo registrado corresponde à mediana de 5 repetições consecutivas. A Tabela \ref{tab:ambiente} resume as especificações da máquina física única utilizada na bateria comparativa final com ambos os algoritmos.
+
+
 
 % ============================================================================
 \section{Análise de Escalabilidade}
@@ -316,6 +320,9 @@ Os testes de escalabilidade foram executados em sequência na máquina descrita 
 \label{fig:esc_normal}
 \end{figure}
 
+A partir das Figuras \ref{fig:esc_normal} e \ref{fig:esc_exponencial}, observa-se uma diferença de aproximadamente uma ordem de grandeza entre os tempos totais dos dois classificadores. No Dataset Normal, o tempo total do Naive Bayes passa de $30{,}19\text{ ms}$, em 10.000 pontos, para $42{,}24\text{ ms}$, em 150.000 pontos (aumento de $1{,}40\times$); no mesmo intervalo, a Regressão Logística passa de $442{,}65\text{ ms}$ para $561{,}03\text{ ms}$ (aumento de $1{,}27\times$). No Dataset Exponencial, verifica-se uma tendência semelhante: o Naive Bayes varia de $22{,}91\text{ ms}$ para $37{,}96\text{ ms}$ ($1{,}66\times$) e a Regressão Logística varia de $448{,}63\text{ ms}$ para $577{,}51\text{ ms}$ ($1{,}29\times$). Desse modo, na faixa avaliada, a Regressão Logística utilizou entre $13{,}3$ e $19{,}6$ vezes mais tempo total que o Naive Bayes.
+
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.8\textwidth]{../saida/graficos/escalabilidade_exponencial.png}
@@ -323,7 +330,6 @@ Os testes de escalabilidade foram executados em sequência na máquina descrita 
 \label{fig:esc_exponencial}
 \end{figure}
 
-A partir das Figuras \ref{fig:esc_normal} e \ref{fig:esc_exponencial}, observa-se uma diferença de aproximadamente uma ordem de grandeza entre os tempos totais dos dois classificadores. No Dataset Normal, o tempo total do Naive Bayes passa de $30{,}19\text{ ms}$, em 10.000 pontos, para $42{,}24\text{ ms}$, em 150.000 pontos (aumento de $1{,}40\times$); no mesmo intervalo, a Regressão Logística passa de $442{,}65\text{ ms}$ para $561{,}03\text{ ms}$ (aumento de $1{,}27\times$). No Dataset Exponencial, verifica-se uma tendência semelhante: o Naive Bayes varia de $22{,}91\text{ ms}$ para $37{,}96\text{ ms}$ ($1{,}66\times$) e a Regressão Logística varia de $448{,}63\text{ ms}$ para $577{,}51\text{ ms}$ ($1{,}29\times$). Desse modo, na faixa avaliada, a Regressão Logística utilizou entre $13{,}3$ e $19{,}6$ vezes mais tempo total que o Naive Bayes.
 
 \begin{figure}[H]
 	\centering
@@ -336,6 +342,8 @@ A partir das Figuras \ref{fig:esc_normal} e \ref{fig:esc_exponencial}, observa-s
 Para compreender melhor a origem dessa diferença e a forma como o tempo cresce com o número de registros, as Figuras \ref{fig:decomp_nb} e \ref{fig:decomp_rl} mostram a separação do tempo total de cada algoritmo entre o treinamento (\texttt{fit}) e a predição (\texttt{predict}) nos dois conjuntos de dados.
 
 
+A partir do registro gráfico das Figuras \ref{fig:decomp_nb} e \ref{fig:decomp_rl}, verifica-se que a diferença entre os dois algoritmos está concentrada na etapa de treinamento. No Naive Bayes, a formulação em \textit{Summation Form} permite estimar os parâmetros em uma única passagem sobre o RDD (\texttt{map}, seguido de \texttt{reduceByKey} e \texttt{collectAsMap}) \cite{chu2006,karau2015}. Com isso, o tempo de \texttt{fit} cresce de $19{,}51\text{ ms}$ para $31{,}72\text{ ms}$ no Dataset Normal e de $13{,}95\text{ ms}$ para $30{,}24\text{ ms}$ no Dataset Exponencial, respondendo por cerca de 61\% a 80\% do tempo total conforme o volume de dados aumenta. Na Regressão Logística, entretanto, o treinamento realiza 100 iterações síncronas de descida do gradiente em lote \cite{chu2006,meng2016}. Cada iteração dispara um novo ciclo de \textit{broadcast}, leitura das partições (\texttt{mapPartitions}) e redução no \textit{Driver} (\texttt{reduce}), resultando em um tempo de \texttt{fit} entre $437{,}42\text{ ms}$ e $555{,}70\text{ ms}$ no Dataset Normal e entre $443{,}59\text{ ms}$ e $571{,}99\text{ ms}$ no Dataset Exponencial. Esse custo iterativo corresponde a cerca de 99\% do tempo total da Regressão Logística em todos os tamanhos testados.
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{../saida/graficos/decomposicao_fit_predict_regressao_logistica.png}
@@ -343,7 +351,6 @@ Para compreender melhor a origem dessa diferença e a forma como o tempo cresce 
 \label{fig:decomp_rl}
 \end{figure}
 
-A partir do registro gráfico das Figuras \ref{fig:decomp_nb} e \ref{fig:decomp_rl}, verifica-se que a diferença entre os dois algoritmos está concentrada na etapa de treinamento. No Naive Bayes, a formulação em \textit{Summation Form} permite estimar os parâmetros em uma única passagem sobre o RDD (\texttt{map}, seguido de \texttt{reduceByKey} e \texttt{collectAsMap}) \cite{chu2006,karau2015}. Com isso, o tempo de \texttt{fit} cresce de $19{,}51\text{ ms}$ para $31{,}72\text{ ms}$ no Dataset Normal e de $13{,}95\text{ ms}$ para $30{,}24\text{ ms}$ no Dataset Exponencial, respondendo por cerca de 61\% a 80\% do tempo total conforme o volume de dados aumenta. Na Regressão Logística, entretanto, o treinamento realiza 100 iterações síncronas de descida do gradiente em lote \cite{chu2006,meng2016}. Cada iteração dispara um novo ciclo de \textit{broadcast}, leitura das partições (\texttt{mapPartitions}) e redução no \textit{Driver} (\texttt{reduce}), resultando em um tempo de \texttt{fit} entre $437{,}42\text{ ms}$ e $555{,}70\text{ ms}$ no Dataset Normal e entre $443{,}59\text{ ms}$ e $571{,}99\text{ ms}$ no Dataset Exponencial. Esse custo iterativo corresponde a cerca de 99\% do tempo total da Regressão Logística em todos os tamanhos testados.
 
 Na etapa de predição, os dois algoritmos apresentam tempos baixos e quase constantes de 10.000 a 150.000 pontos. Como a predição utiliza \texttt{sc.broadcast} combinado a \texttt{mapPartitions}, sem troca de dados entre partições (\textit{shuffle}) \cite{zaharia2012,karau2015}, o tempo de \texttt{predict} do Naive Bayes permanece entre $8{,}35\text{ ms}$ e $10{,}98\text{ ms}$ no Dataset Normal e entre $6{,}94\text{ ms}$ e $9{,}39\text{ ms}$ no Dataset Exponencial. Na Regressão Logística, os tempos de predição são um pouco menores, variando entre $5{,}05\text{ ms}$ e $6{,}93\text{ ms}$ no Normal e entre $4{,}83\text{ ms}$ e $6{,}00\text{ ms}$ no Exponencial. Essa pequena diferença na predição pode ser explicada pelo número menor de contas por amostra na Regressão Logística, que calcula um produto escalar e uma função sigmoide, ao passo que o Naive Bayes avalia a soma de log-densidades Gaussianas para cada classe.
 
@@ -351,7 +358,7 @@ Deve-se observar também que, para um aumento de 15 vezes na quantidade de dados
 
 Comparando ainda os resultados do Dataset Normal com os do Dataset Exponencial, nota-se que a mudança na distribuição dos atributos não alterou de modo relevante o tempo de execução de nenhum dos algoritmos. Em 150.000 pontos, os tempos totais são próximos nos dois conjuntos ($42{,}24\text{ ms}$ e $37{,}96\text{ ms}$ no Naive Bayes; $561{,}03\text{ ms}$ e $577{,}51\text{ ms}$ na Regressão Logística), pois a quantidade de operações por amostra e a comunicação entre partições permanecem as mesmas. A diferença entre as distribuições aparece na acurácia obtida nos testes: ambos os algoritmos alcançam $99{,}34\%$ no Dataset Normal; já no Dataset Exponencial, a acurácia cai para $88{,}50\%$ no Naive Bayes e $88{,}45\%$ na Regressão Logística, o que está relacionado à maior sobreposição entre as duas classes nesse conjunto de dados.
 
-Como avaliação complementar, executou-se o mesmo protocolo de medição (30 rodadas de aquecimento e mediana de 5 repetições na mesma máquina física) para as versões sequenciais de referência em Scala puro (uma única \textit{thread}, sem Spark), comparando-as com as execuções paralelas em \texttt{local[4]}. As Figuras \ref{fig:seq_par_nb} e \ref{fig:seq_par_rl} apresentam essa comparação para o Naive Bayes e para a Regressão Logística, respectivamente.
+
 
 \begin{figure}[H]
 \centering
@@ -360,6 +367,10 @@ Como avaliação complementar, executou-se o mesmo protocolo de medição (30 ro
 \label{fig:seq_par_nb}
 \end{figure}
 
+Como avaliação complementar, executou-se o mesmo protocolo de medição (30 rodadas de aquecimento e mediana de 5 repetições na mesma máquina física) para as versões sequenciais de referência em Scala puro (uma única \textit{thread}, sem Spark), comparando-as com as execuções paralelas em \texttt{local[4]}. As Figuras \ref{fig:seq_par_nb} e \ref{fig:seq_par_rl} apresentam essa comparação para o Naive Bayes e para a Regressão Logística, respectivamente.
+
+A partir das Figuras \ref{fig:seq_par_nb} e \ref{fig:seq_par_rl}, observa-se a relação entre o custo fixo do ambiente paralelo e a taxa de crescimento com o volume de dados. Em 10.000 pontos, as versões sequenciais são mais rápidas nos dois algoritmos ($2{,}60\text{ ms}$ e $2{,}38\text{ ms}$ no Naive Bayes; $13{,}85\text{ ms}$ e $12{,}42\text{ ms}$ na Regressão Logística), pois operam diretamente na memória principal sem o custo de agendamento de tarefas e coordenação do Spark. Entretanto, à medida que a base cresce até 150.000 registros, o tempo sequencial aumenta de forma acentuada, subindo para $38{,}76\text{ ms}$ ($14{,}9\times$) no Normal e $35{,}85\text{ ms}$ ($15{,}1\times$) no Exponencial para o Naive Bayes, e para $292{,}16\text{ ms}$ ($21{,}1\times$) no Normal e $412{,}41\text{ ms}$ ($33{,}2\times$) no Exponencial para a Regressão Logística.
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{../saida/graficos/comparativo_sequencial_paralelo_regressao_logistica.png}
@@ -367,7 +378,7 @@ Como avaliação complementar, executou-se o mesmo protocolo de medição (30 ro
 \label{fig:seq_par_rl}
 \end{figure}
 
-A partir das Figuras \ref{fig:seq_par_nb} e \ref{fig:seq_par_rl}, observa-se a relação entre o custo fixo do ambiente paralelo e a taxa de crescimento com o volume de dados. Em 10.000 pontos, as versões sequenciais são mais rápidas nos dois algoritmos ($2{,}60\text{ ms}$ e $2{,}38\text{ ms}$ no Naive Bayes; $13{,}85\text{ ms}$ e $12{,}42\text{ ms}$ na Regressão Logística), pois operam diretamente na memória principal sem o custo de agendamento de tarefas e coordenação do Spark. Entretanto, à medida que a base cresce até 150.000 registros, o tempo sequencial aumenta de forma acentuada, subindo para $38{,}76\text{ ms}$ ($14{,}9\times$) no Normal e $35{,}85\text{ ms}$ ($15{,}1\times$) no Exponencial para o Naive Bayes, e para $292{,}16\text{ ms}$ ($21{,}1\times$) no Normal e $412{,}41\text{ ms}$ ($33{,}2\times$) no Exponencial para a Regressão Logística.
+
 
 As curvas paralelas em \texttt{local[4]}, que crescem apenas entre $1{,}27\times$ e $1{,}66\times$ no mesmo intervalo, aproximam-se progressivamente das curvas sequenciais. No Naive Bayes, em 150.000 pontos, o tempo total paralelo já fica próximo do sequencial ($42{,}24\text{ ms}$ contra $38{,}76\text{ ms}$ no Normal; $37{,}96\text{ ms}$ contra $35{,}85\text{ ms}$ no Exponencial), e considerando isoladamente a etapa de treinamento (\texttt{fit}), a versão paralela já supera a sequencial nos dois conjuntos ($31{,}72\text{ ms}$ contra $35{,}76\text{ ms}$ no Normal e $30{,}24\text{ ms}$ contra $33{,}18\text{ ms}$ no Exponencial). Na Regressão Logística, a razão entre o tempo paralelo e o sequencial reduz-se de mais de 30 vezes, em 10.000 amostras, para $1{,}92\times$ no Normal e $1{,}40\times$ no Exponencial em 150.000 amostras, sugerindo que o ponto em que a execução paralela passa a superar a sequencial ocorre logo acima do limite superior testado, quando o custo aritmético das 100 iterações compensa o custo fixo de coordenação por rodada do Spark.
 
