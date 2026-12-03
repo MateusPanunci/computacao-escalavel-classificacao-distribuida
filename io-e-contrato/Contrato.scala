@@ -18,6 +18,11 @@ case class ModeloNB(
   estatisticas: Map[Int, EstatisticasClasse]
 ) extends Serializable
 
+case class ModeloRL(
+  pesos: Array[Double],
+  intercepto: Double
+) extends Serializable
+
 trait Classificador[M] {
   def fit(sc: SparkContext, treino: RDD[Ponto]): M
   def predict(sc: SparkContext, dados: RDD[Ponto], modelo: M): RDD[Int]

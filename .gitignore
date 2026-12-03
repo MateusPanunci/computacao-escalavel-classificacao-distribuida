@@ -58,6 +58,7 @@ data/
 # Exceções: datasets do trabalho e tempos do benchmark (usados nos gráficos e no relatório)
 !Dados/*.csv
 !naive-bayes/saida/tempos_*.csv
+!regressao-logistica/saida/tempos_*.csv
 
 ### --- LaTeX Build Artifacts ---
 *.aux

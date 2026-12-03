@@ -180,7 +180,54 @@ Para verificar a correção matemática da implementação paralela, desenvolver
 
 \subsection{Algoritmo 2: Regressão Logística}
 
-\noindent\textit{[Espaço reservado para a Dupla 2 preencher em prosa: apresentar a formulação teórica da Regressão Logística (função sigmoide, função de perda e atualização de pesos por gradiente descendente), os hiperparâmetros fixos adotados, a adequação à interface \texttt{Classificador[M]} e as decisões de paralelização em Apache Spark.]}
+A Regressão Logística é um modelo discriminativo para classificação binária que estima diretamente a probabilidade condicional de uma instância $\mathbf{x} = (x_1, x_2, \dots, x_d)$ pertencer à classe positiva ($y = 1$). Para isso, aplica-se a função sigmoide (ou logística) sobre uma combinação linear dos atributos parametrizada por um vetor de pesos $\mathbf{w} = (w_1, \dots, w_d)$ e por um termo de intercepto $b$:
+
+\begin{equation}
+\hat{p}(\mathbf{x}) = P(Y = 1 \mid \mathbf{x}) = \sigma(\mathbf{w} \cdot \mathbf{x} + b) = \frac{1}{1 + e^{-(\mathbf{w} \cdot \mathbf{x} + b)}}.
+\label{eq:rl_sigmoide}
+\end{equation}
+
+\noindent A função sigmoide mapeia qualquer valor real $z = \mathbf{w} \cdot \mathbf{x} + b$ para o intervalo aberto $(0, 1)$, permitindo interpretar a saída como probabilidade. A regra de decisão binária adotada atribui o rótulo $\hat{y} = 1$ quando $\hat{p}(\mathbf{x}) \ge 0{,}5$ (equivalente a $z \ge 0$) e $\hat{y} = 0$ caso contrário.
+
+Na implementação computacional (\texttt{FuncoesRL.scala}), valores muito negativos de $z$ podem causar \textit{overflow} ao avaliar $e^{-z}$ em ponto flutuante. Para garantir estabilidade numérica, a função \texttt{sigmoide} trata separadamente o sinal do argumento: para $z \ge 0$, calcula-se $1 / (1 + e^{-z})$; para $z < 0$, emprega-se a forma algebricamente equivalente $e^z / (1 + e^z)$, evitando expoentes positivos elevados.
+
+O ajuste dos parâmetros $(\mathbf{w}, b)$ sobre $N$ amostras de treinamento busca minimizar a função de perda por entropia cruzada binária (\textit{log-loss}):
+
+\begin{equation}
+\mathcal{L}(\mathbf{w}, b) = -\frac{1}{N} \sum_{n=1}^{N} \left[ y^{(n)} \ln \hat{p}(\mathbf{x}^{(n)}) + \big(1 - y^{(n)}\big) \ln \big(1 - \hat{p}(\mathbf{x}^{(n)})\big) \right].
+\label{eq:rl_loss}
+\end{equation}
+
+Como a Eq. (\ref{eq:rl_loss}) é convexa, mas não possui solução analítica fechada, adota-se o método iterativo de Descida do Gradiente em Lote (\textit{Batch Gradient Descent}). Partindo de um modelo inicial zerado ($\mathbf{w}^{(0)} = \mathbf{0}$ e $b^{(0)} = 0$), executa-se um número fixo de $T = 100$ iterações com taxa de aprendizado constante $\eta = 0{,}1$, atualizando os parâmetros segundo o gradiente médio sobre todo o conjunto de treinamento:
+
+\begin{equation}
+w_i^{(t+1)} = w_i^{(t)} - \frac{\eta}{N} \sum_{n=1}^{N} \big(\hat{p}(\mathbf{x}^{(n)}) - y^{(n)}\big)\, x_i^{(n)}, \qquad
+b^{(t+1)} = b^{(t)} - \frac{\eta}{N} \sum_{n=1}^{N} \big(\hat{p}(\mathbf{x}^{(n)}) - y^{(n)}\big).
+\label{eq:rl_update}
+\end{equation}
+
+Para ilustrar o funcionamento da Eq. (\ref{eq:rl_sigmoide}), considere os parâmetros aproximados obtidos no treinamento sobre o Dataset Normal ($w_i \approx 0{,}78$ para os quatro atributos e $b \approx 0{,}0017$) aplicados ao mesmo ponto $\mathbf{x} = (1{,}2,\; 0{,}8,\; -0{,}3,\; 1{,}5)$ do exemplo anterior. A combinação linear resulta em $z = 0{,}78 \cdot (1{,}2 + 0{,}8 - 0{,}3 + 1{,}5) + 0{,}0017 \approx 2{,}50$, produzindo $\hat{p}(\mathbf{x}) = \sigma(2{,}50) \approx 0{,}924$. Como $0{,}924 \ge 0{,}5$, o classificador atribui o ponto à classe $1$.
+
+A adequação ao contrato comum do grupo é realizada em \texttt{RegressaoLogistica.scala}, que implementa \texttt{Classificador[ModeloRL]} utilizando a estrutura imutável e serializável \texttt{ModeloRL(pesos, intercepto)} definida em \texttt{Contrato.scala}. A paralelização apoia-se na decomposição de dados \cite{mattson2004} sobre RDDs, detalhada nas subseções a seguir.
+
+% ============================================================================
+\subsubsection{Treinamento iterativo com Descida do Gradiente em Lote}
+
+Embora o treinamento da Regressão Logística exija múltiplas iterações, o cálculo do gradiente em cada passo da Eq. (\ref{eq:rl_update}) enquadra-se na forma de somatório (\textit{Summation Form}) \cite{chu2006}, pois consiste na soma associativa e comutativa das contribuições individuais $(\hat{p}^{(n)} - y^{(n)})\,\mathbf{x}^{(n)}$ de todas as amostras. Essa propriedade permite distribuir o cálculo do gradiente entre as partições do RDD sem alterar o resultado matemático da otimização.
+
+No módulo \texttt{RegressaoLogisticaFit.scala}, o método \texttt{fitParalelo} mantém um único modelo centralizado no \textit{Driver} e executa 100 iterações síncronas. No início de cada iteração, o modelo atual é difundido aos executores por meio de \texttt{sc.broadcast(modelo)}, evitando seu reenvio repetido a cada registro \cite{karau2015,meng2016}. Em seguida, cada partição aplica a transformação \texttt{mapPartitions} invocando \texttt{gradienteDaParticao}, que percorre localmente seus pontos e acumula um único objeto serializável \texttt{Gradiente(pesos, intercepto)}. Esse acúmulo local atua como um \textit{combiner} por partição, reduzindo o volume de dados transferidos na etapa de agregação \cite{dean2004,karau2015}.
+
+Na fase de redução, a ação \texttt{reduce(somar)} combina os gradientes parciais das partições em um único gradiente global no \textit{Driver}, o objeto de \textit{broadcast} é liberado com \texttt{unpersist()} e a função \texttt{atualizar} aplica a Eq. (\ref{eq:rl_update}) para gerar o modelo da iteração seguinte. Durante todo o ciclo, as partições do \texttt{RDD[Ponto]} de treinamento permanecem fixas em memória nos executores \cite{zaharia2012}, trafegando pela rede apenas o modelo atual (ida) e um vetor de gradiente por partição (volta).
+
+% ============================================================================
+\subsubsection{Predição sem \textit{shuffle} via \textit{Broadcast}}
+
+Assim como no Naive Bayes, o modelo treinado \texttt{ModeloRL} possui tamanho reduzido (quatro pesos e um intercepto em ponto flutuante), ocupando poucas dezenas de bytes. No módulo \texttt{RegressaoLogisticaPredict.scala}, o método \texttt{predictParalelo} envia o modelo aos executores com \texttt{sc.broadcast(modelo)} e executa a transformação estreita \texttt{mapPartitions} sobre o \texttt{RDD[Ponto]} de teste \cite{zaharia2012,karau2015}. Dentro de cada partição, o modelo é recuperado uma única vez e aplicado a cada amostra por meio de \texttt{FuncoesRL.classificar}, eliminando a necessidade de \textit{shuffle} e preservando a ordem das predições. De forma análoga, o cálculo paralelo de acurácia (\texttt{calcularAcuraciaParalela}) agrega pares locais \texttt{(acertos, total)} em cada partição antes da redução final, liberando o \textit{broadcast} ao término da operação.
+
+% ============================================================================
+\subsubsection{Validação contra referência sequencial}
+
+Para verificar a correção matemática da implementação paralela, desenvolveu-se no módulo \texttt{RegressaoLogisticaSequencial.scala} a versão de referência em uma única \textit{thread} (\texttt{fitSequencial} e \texttt{predictSequencial}), reutilizando diretamente as mesmas funções \texttt{gradienteDaParticao}, \texttt{atualizar} e \texttt{FuncoesRL.classificar}. Em testes de validação executados em \texttt{local[4]} (4 partições) sobre 150.000 amostras (120.000 de treino e 30.000 de teste), registrou-se zero divergência nas predições entre as versões sequencial e paralela em ambos os conjuntos de dados. A maior diferença numérica entre os parâmetros treinados foi de $9{,}99 \times 10^{-16}$ no Dataset Normal (acurácia de $99{,}34\%$) e $2{,}22 \times 10^{-16}$ no Dataset Exponencial (acurácia de $88{,}45\%$), variação compatível com o arredondamento de ponto flutuante IEEE 754 decorrente da ordem de soma entre partições.
 
 % ============================================================================
 % ============================================================================
@@ -284,7 +331,7 @@ Em conformidade com a Seção 5.1 das instruções da disciplina, declara-se que
 \addlinespace[4pt]
 \path{naive-bayes/src/main/scala/RunnerBenchmark.scala} & Automação da bateria de testes de escalabilidade (\texttt{10k} a \texttt{150k}), aquecimento da JVM e gravação dos CSVs de tempos. \\
 \addlinespace[4pt]
-\path{naive-bayes/scripts/gerar_graficos.py} & Script Python para geração automatizada dos gráficos de escalabilidade a partir dos CSVs. \\
+\path{scripts/gerar_graficos.py} & Script Python compartilhado na raiz para geração automatizada dos gráficos de escalabilidade a partir dos CSVs. \\
 \bottomrule
 \end{tabularx}
 \caption{Registro dos arquivos auxiliares em que houve apoio de Inteligência Artificial (Dupla 1).}

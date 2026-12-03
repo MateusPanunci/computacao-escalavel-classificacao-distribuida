@@ -8,15 +8,16 @@ Secao 5.1 das instrucoes da disciplina (Computacao Escalavel - UEL).
 
 Uso:
     python3 scripts/gerar_graficos.py
-    python3 scripts/gerar_graficos.py --entrada saida --saida saida/graficos
+    python3 scripts/gerar_graficos.py --entrada regressao-logistica/saida --saida regressao-logistica/saida/graficos
+    python3 scripts/gerar_graficos.py --entrada naive-bayes/saida --saida naive-bayes/saida/graficos
 
 Comportamento:
   - Detecta automaticamente todos os arquivos `tempos_*_normal.csv` e
-    `tempos_*_exponencial.csv` na pasta de entrada.
-  - Quando apenas o Naive Bayes estiver presente, gera os graficos preliminares.
-  - Assim que os CSVs da Regressao Logistica forem adicionados no mesmo formato
-    (`tempos_regressao_logistica_normal.csv` e `tempos_regressao_logistica_exponencial.csv`),
-    os graficos principais passam automaticamente a exibir as duas series comparativas.
+    `tempos_*_exponencial.csv` na(s) pasta(s) de entrada.
+  - Sem argumentos, lê os CSVs de `naive-bayes/saida` e `regressao-logistica/saida`
+    e gera os gráficos comparativos e individuais em `saida/graficos`.
+  - Quando apenas um algoritmo está presente na entrada, gera seus gráficos
+    de escalabilidade, decomposição (fit vs. predict) e comparação entre distribuições.
   - Usa `matplotlib` se disponivel; caso contrario, utiliza `pycairo` como fallback
     nativo em alta resolucao (sem exigir instalacao de pacotes extras).
 """
@@ -137,11 +138,14 @@ def carregar_csv_benchmark(caminho: Path) -> SerieBenchmark:
     )
 
 
-def descobrir_series(pasta_entrada: Path) -> Dict[str, List[SerieBenchmark]]:
+def descobrir_series(pastas_entrada: Sequence[Path]) -> Dict[str, List[SerieBenchmark]]:
     por_dataset: Dict[str, List[SerieBenchmark]] = {"normal": [], "exponencial": []}
-    for caminho in sorted(pasta_entrada.glob("tempos_*.csv")):
-        serie = carregar_csv_benchmark(caminho)
-        por_dataset.setdefault(serie.dataset, []).append(serie)
+    for pasta in pastas_entrada:
+        if not pasta.exists():
+            continue
+        for caminho in sorted(pasta.glob("tempos_*.csv")):
+            serie = carregar_csv_benchmark(caminho)
+            por_dataset.setdefault(serie.dataset, []).append(serie)
     return por_dataset
 
 
@@ -602,9 +606,9 @@ def salvar_decomposicao(paineis, titulo_geral, subtitulo, destino: Path) -> None
         salvar_decomposicao_cairo(paineis, titulo_geral, subtitulo, destino)
 
 
-def gerar_todos_graficos(pasta_entrada: Path, pasta_saida: Path) -> List[Path]:
+def gerar_todos_graficos(pastas_entrada: Sequence[Path], pasta_saida: Path) -> List[Path]:
     pasta_saida.mkdir(parents=True, exist_ok=True)
-    por_dataset = descobrir_series(pasta_entrada)
+    por_dataset = descobrir_series(pastas_entrada)
     gerados: List[Path] = []
 
     # 1 e 2. Graficos oficiais por dataset (Tempo Total x Tamanho)
@@ -689,23 +693,75 @@ def gerar_todos_graficos(pasta_entrada: Path, pasta_saida: Path) -> List[Path]:
         )
         gerados.append(destino_comp)
 
+    # 5. Decomposicao fit (100 iteracoes MapReduce) vs predict (broadcast) da Regressao Logistica
+    rl_por_ds: Dict[str, SerieBenchmark] = {}
+    for ds in ("normal", "exponencial"):
+        for s in por_dataset.get(ds, []):
+            if s.algoritmo_id in ("regressao_logistica", "logistic_regression"):
+                rl_por_ds[ds] = s
+
+    if rl_por_ds:
+        paineis = []
+        for ds in ("normal", "exponencial"):
+            if ds not in rl_por_ds:
+                continue
+            s = rl_por_ds[ds]
+            sp = [
+                ("Total (fit + predict)", s.pontos, s.tempo_total_ms, (0.12, 0.40, 0.72), "o", "-"),
+                ("Treinamento — fit (100 iter. MapReduce)", s.pontos, s.tempo_fit_ms, (0.85, 0.44, 0.10), "s", "--"),
+                ("Predição — predict (broadcast)", s.pontos, s.tempo_predict_ms, (0.16, 0.58, 0.34), "^", ":"),
+            ]
+            paineis.append((NOMES_DATASETS[ds], sp))
+
+        ref = next(iter(rl_por_ds.values()))
+        destino_decomp = pasta_saida / "decomposicao_fit_predict_regressao_logistica.png"
+        salvar_decomposicao(
+            paineis,
+            "Regressão Logística Paralela — Decomposição do Tempo (Fit vs. Predict)",
+            f"Spark local[{ref.nucleos}] | JVM 2 GB | Mediana de {ref.repeticoes} repetições | "
+            f"fit iterativo (100 rodadas broadcast + mapPartitions + reduce) e predict sem shuffle (broadcast)",
+            destino_decomp,
+        )
+        gerados.append(destino_decomp)
+
+    # 6. Comparativo direto da Regressao Logistica entre os 2 datasets
+    if "normal" in rl_por_ds and "exponencial" in rl_por_ds:
+        sn = rl_por_ds["normal"]
+        se = rl_por_ds["exponencial"]
+        series_comp = [
+            ("Dataset Normal (acurácia 99,34%)", sn.pontos, sn.tempo_total_ms, (0.85, 0.44, 0.10), "o", "-"),
+            ("Dataset Exponencial (acurácia 88,45%)", se.pontos, se.tempo_total_ms, (0.56, 0.27, 0.68), "s", "--"),
+        ]
+        destino_comp = pasta_saida / "comparativo_datasets_regressao_logistica.png"
+        salvar_grafico_unico(
+            series_comp,
+            "Regressão Logística Paralela — Comparação entre Distribuições",
+            f"Spark local[{sn.nucleos}] | JVM 2 GB | Mediana de {sn.repeticoes} repetições | "
+            f"Custo computacional equivalente apesar da mudança de distribuição",
+            "Tamanho do Dataset (Número de Pontos)",
+            "Tempo de Execução Total (ms)",
+            destino_comp,
+        )
+        gerados.append(destino_comp)
+
     return gerados
 
 
 def main() -> None:
-    raiz_nb = Path(__file__).resolve().parent.parent
+    raiz_repo = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="Gera gráficos de escalabilidade dos benchmarks.")
     parser.add_argument(
         "--entrada",
         type=Path,
-        default=raiz_nb / "saida",
-        help="Diretório contendo os CSVs tempos_*.csv (padrão: naive-bayes/saida)",
+        nargs="+",
+        default=[raiz_repo / "naive-bayes" / "saida", raiz_repo / "regressao-logistica" / "saida"],
+        help="Diretório(s) contendo os CSVs tempos_*.csv (padrão: naive-bayes/saida e regressao-logistica/saida)",
     )
     parser.add_argument(
         "--saida",
         type=Path,
-        default=raiz_nb / "saida" / "graficos",
-        help="Diretório onde os PNGs serão salvos (padrão: naive-bayes/saida/graficos)",
+        default=raiz_repo / "saida" / "graficos",
+        help="Diretório onde os PNGs serão salvos (padrão: saida/graficos)",
     )
     args = parser.parse_args()
 
@@ -713,7 +769,8 @@ def main() -> None:
     print(f"Backend gráfico: {backend}")
     gerados = gerar_todos_graficos(args.entrada, args.saida)
     if not gerados:
-        raise SystemExit(f"Nenhum arquivo tempos_*.csv encontrado em {args.entrada}")
+        entradas_fmt = ", ".join(str(p) for p in args.entrada)
+        raise SystemExit(f"Nenhum arquivo tempos_*.csv encontrado em: {entradas_fmt}")
     for arq in gerados:
         print(f"Gráfico gerado: {arq}")
 
