@@ -1,0 +1,16 @@
+algoritmo,dataset,pontos,nucleos,repeticoes,tempo_fit_ms,tempo_predict_ms,tempo_total_ms
+regressao_logistica_sequencial,normal,10000,1,5,13.77,0.06,13.85
+regressao_logistica_sequencial,normal,20000,1,5,28.08,0.13,28.22
+regressao_logistica_sequencial,normal,30000,1,5,42.29,0.17,42.45
+regressao_logistica_sequencial,normal,40000,1,5,56.51,0.22,56.73
+regressao_logistica_sequencial,normal,50000,1,5,71.24,0.25,71.51
+regressao_logistica_sequencial,normal,60000,1,5,86.11,0.31,86.42
+regressao_logistica_sequencial,normal,70000,1,5,101.14,0.33,101.47
+regressao_logistica_sequencial,normal,80000,1,5,116.82,0.4,117.22
+regressao_logistica_sequencial,normal,90000,1,5,132.22,0.43,132.64
+regressao_logistica_sequencial,normal,100000,1,5,148.17,0.47,148.64
+regressao_logistica_sequencial,normal,110000,1,5,162.19,0.81,163.0
+regressao_logistica_sequencial,normal,120000,1,5,180.62,1.12,181.69
+regressao_logistica_sequencial,normal,130000,1,5,201.19,1.33,202.59
+regressao_logistica_sequencial,normal,140000,1,5,243.55,1.61,245.17
+regressao_logistica_sequencial,normal,150000,1,5,290.32,1.59,292.16

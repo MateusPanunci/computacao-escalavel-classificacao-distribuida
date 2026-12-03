@@ -611,9 +611,9 @@ def gerar_todos_graficos(pastas_entrada: Sequence[Path], pasta_saida: Path) -> L
     por_dataset = descobrir_series(pastas_entrada)
     gerados: List[Path] = []
 
-    # 1 e 2. Graficos oficiais por dataset (Tempo Total x Tamanho)
+    # 1 e 2. Graficos oficiais por dataset (Tempo Total x Tamanho — apenas versoes paralelas)
     for ds in ("normal", "exponencial"):
-        series = por_dataset.get(ds, [])
+        series = [s for s in por_dataset.get(ds, []) if not s.algoritmo_id.endswith("_sequencial")]
         if not series:
             continue
 
@@ -743,6 +743,70 @@ def gerar_todos_graficos(pastas_entrada: Sequence[Path], pasta_saida: Path) -> L
             destino_comp,
         )
         gerados.append(destino_comp)
+
+    # 7. Comparativo Sequencial vs. Paralelo — Naive Bayes
+    nb_seq_por_ds: Dict[str, SerieBenchmark] = {}
+    for ds in ("normal", "exponencial"):
+        for s in por_dataset.get(ds, []):
+            if s.algoritmo_id == "naive_bayes_sequencial":
+                nb_seq_por_ds[ds] = s
+
+    if nb_por_ds and nb_seq_por_ds:
+        paineis = []
+        for ds in ("normal", "exponencial"):
+            if ds not in nb_por_ds or ds not in nb_seq_por_ds:
+                continue
+            sp_par = nb_por_ds[ds]
+            sp_seq = nb_seq_por_ds[ds]
+            sp = [
+                (f"Paralelo (Spark local[{sp_par.nucleos}])", sp_par.pontos, sp_par.tempo_total_ms, (0.12, 0.40, 0.72), "o", "-"),
+                ("Sequencial (Scala, 1 thread)", sp_seq.pontos, sp_seq.tempo_total_ms, (0.85, 0.44, 0.10), "s", "--"),
+            ]
+            paineis.append((NOMES_DATASETS[ds], sp))
+
+        if paineis:
+            ref = next(iter(nb_por_ds.values()))
+            destino_sp = pasta_saida / "comparativo_sequencial_paralelo_naive_bayes.png"
+            salvar_decomposicao(
+                paineis,
+                "Naive Bayes — Comparação Sequencial vs. Paralelo (Tempo Total)",
+                f"Mesma máquina física | JVM 2 GB | Mediana de {ref.repeticoes} repetições (após aquecimento JIT) | "
+                f"Paralelo Spark local[{ref.nucleos}] vs. Sequencial em Scala (1 thread)",
+                destino_sp,
+            )
+            gerados.append(destino_sp)
+
+    # 8. Comparativo Sequencial vs. Paralelo — Regressao Logistica
+    rl_seq_por_ds: Dict[str, SerieBenchmark] = {}
+    for ds in ("normal", "exponencial"):
+        for s in por_dataset.get(ds, []):
+            if s.algoritmo_id == "regressao_logistica_sequencial":
+                rl_seq_por_ds[ds] = s
+
+    if rl_por_ds and rl_seq_por_ds:
+        paineis = []
+        for ds in ("normal", "exponencial"):
+            if ds not in rl_por_ds or ds not in rl_seq_por_ds:
+                continue
+            sp_par = rl_por_ds[ds]
+            sp_seq = rl_seq_por_ds[ds]
+            sp = [
+                (f"Paralelo (Spark local[{sp_par.nucleos}])", sp_par.pontos, sp_par.tempo_total_ms, (0.80, 0.24, 0.18), "o", "-"),
+                ("Sequencial (Scala, 1 thread)", sp_seq.pontos, sp_seq.tempo_total_ms, (0.28, 0.36, 0.44), "s", "--"),
+            ]
+            paineis.append((NOMES_DATASETS[ds], sp))
+
+        if paineis:
+            ref = next(iter(rl_por_ds.values()))
+            destino_sp = pasta_saida / "comparativo_sequencial_paralelo_regressao_logistica.png"
+            salvar_decomposicao(
+                paineis,
+                "Regressão Logística — Comparação Sequencial vs. Paralelo (Tempo Total)",
+                f"Mesma máquina física | JVM 2 GB | Mediana de {ref.repeticoes} repetições (após aquecimento JIT) | "
+                f"Paralelo Spark local[{ref.nucleos}] vs. Sequencial em Scala (1 thread)",
+                destino_sp,
+            )
+            gerados.append(destino_sp)
 
     return gerados
 

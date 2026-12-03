@@ -1,0 +1,16 @@
+algoritmo,dataset,pontos,nucleos,repeticoes,tempo_fit_ms,tempo_predict_ms,tempo_total_ms
+naive_bayes_sequencial,exponencial,10000,1,5,2.19,0.2,2.38
+naive_bayes_sequencial,exponencial,20000,1,5,4.91,0.39,5.3
+naive_bayes_sequencial,exponencial,30000,1,5,6.88,0.55,7.43
+naive_bayes_sequencial,exponencial,40000,1,5,8.92,0.77,9.76
+naive_bayes_sequencial,exponencial,50000,1,5,11.52,0.93,12.51
+naive_bayes_sequencial,exponencial,60000,1,5,13.37,1.13,14.5
+naive_bayes_sequencial,exponencial,70000,1,5,15.23,1.36,16.54
+naive_bayes_sequencial,exponencial,80000,1,5,18.45,1.52,19.96
+naive_bayes_sequencial,exponencial,90000,1,5,20.98,1.72,22.68
+naive_bayes_sequencial,exponencial,100000,1,5,23.55,1.88,25.43
+naive_bayes_sequencial,exponencial,110000,1,5,24.64,2.04,26.62
+naive_bayes_sequencial,exponencial,120000,1,5,27.67,2.3,29.97
+naive_bayes_sequencial,exponencial,130000,1,5,30.34,2.55,32.84
+naive_bayes_sequencial,exponencial,140000,1,5,30.78,2.52,33.3
+naive_bayes_sequencial,exponencial,150000,1,5,33.18,2.8,35.85

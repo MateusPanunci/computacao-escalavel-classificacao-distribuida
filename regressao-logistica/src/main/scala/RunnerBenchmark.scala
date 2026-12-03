@@ -3,7 +3,9 @@ import org.apache.spark.SparkContext
 import org.apache.spark.sql.SparkSession
 
 // Codigo de automação dos testes de escalabilidade gerado utilizando IA como permitido pela disciplina.
-// Uso: sbt "runMain RunnerBenchmark <nucleos> <repeticoes>"   (padrão: * e 5)
+// Uso:
+//   sbt "runMain RunnerBenchmark <nucleos> <repeticoes>"   (padrão: * e 5)
+//   sbt "runMain RunnerBenchmark sequencial <repeticoes>"  (referência sequencial sem Spark)
 object RunnerBenchmark {
 
   val DATASETS = Seq("normal", "exponencial")
@@ -48,9 +50,62 @@ object RunnerBenchmark {
     (tempoFit, tempoPredict)
   }
 
+  // Mede fit e predict na implementação sequencial (1 thread, sem Spark).
+  def medirSequencialUmaVez(treino: Seq[Ponto], teste: Seq[Ponto]): (Double, Double) = {
+    val inicioFit = System.nanoTime()
+    val modelo = RegressaoLogisticaSequencial.fitSequencial(treino)
+    val tempoFit = milissegundosDesde(inicioFit)
+
+    val inicioPredict = System.nanoTime()
+    val predicoes = RegressaoLogisticaSequencial.predictSequencial(teste, modelo)
+    val tempoPredict = milissegundosDesde(inicioPredict)
+    require(predicoes.length == teste.length)
+
+    (tempoFit, tempoPredict)
+  }
+
+  def executarSequencial(repeticoes: Int): Unit = {
+    val nomeAlgoritmo = "regressao_logistica_sequencial"
+    for (nome <- DATASETS) {
+      val todosPontos = IOUtils.carregarPontosCsv(s"../Dados/dataset_$nome.csv", Some(TAMANHOS.max))
+
+      val (treinoAquec, testeAquec) = IOUtils.separarTreinoTeste(todosPontos)
+      (1 to AQUECIMENTOS).foreach(_ => medirSequencialUmaVez(treinoAquec, testeAquec))
+
+      val arquivoSaida = new File(s"saida/tempos_${nomeAlgoritmo}_$nome.csv")
+      arquivoSaida.getParentFile.mkdirs()
+      val writer = new PrintWriter(arquivoSaida)
+      writer.println("algoritmo,dataset,pontos,nucleos,repeticoes,tempo_fit_ms,tempo_predict_ms,tempo_total_ms")
+
+      try {
+        for (tamanho <- TAMANHOS) {
+          val (treino, teste) = IOUtils.separarTreinoTeste(todosPontos.take(tamanho))
+          val medicoes = (1 to repeticoes).map(_ => medirSequencialUmaVez(treino, teste))
+
+          val tempoFit = mediana(medicoes.map(_._1))
+          val tempoPredict = mediana(medicoes.map(_._2))
+          val tempoTotal = mediana(medicoes.map { case (fit, predict) => fit + predict })
+
+          writer.println(s"$nomeAlgoritmo,$nome,$tamanho,1,$repeticoes," +
+            s"${arredondar(tempoFit)},${arredondar(tempoPredict)},${arredondar(tempoTotal)}")
+          println(f"[SEQ] $nome%-12s $tamanho%7d pontos | fit $tempoFit%9.2f ms | predict $tempoPredict%9.2f ms | total $tempoTotal%9.2f ms")
+        }
+      } finally {
+        writer.close()
+      }
+      println(s"Tempos sequenciais salvos em: ${arquivoSaida.getPath}\n")
+    }
+  }
+
   def main(args: Array[String]): Unit = {
     val nucleos = if (args.length > 0) args(0) else "*"
     val repeticoes = if (args.length > 1) args(1).toInt else 5
+
+    if (nucleos.equalsIgnoreCase("sequencial")) {
+      executarSequencial(repeticoes)
+      return
+    }
+
     val nomeAlgoritmo = "regressao_logistica"
     val algoritmo = RegressaoLogistica
 

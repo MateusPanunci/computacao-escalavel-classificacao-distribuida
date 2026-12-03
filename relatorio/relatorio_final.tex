@@ -348,6 +348,26 @@ Deve-se observar também que, para um aumento de 15 vezes na quantidade de dados
 
 Comparando ainda os resultados do Dataset Normal com os do Dataset Exponencial, nota-se que a mudança na distribuição dos atributos não alterou de modo relevante o tempo de execução de nenhum dos algoritmos. Em 150.000 pontos, os tempos totais são próximos nos dois conjuntos ($42{,}24\text{ ms}$ e $37{,}96\text{ ms}$ no Naive Bayes; $561{,}03\text{ ms}$ e $577{,}51\text{ ms}$ na Regressão Logística), pois a quantidade de operações por amostra e a comunicação entre partições permanecem as mesmas. A diferença entre as distribuições aparece na acurácia obtida nos testes: ambos os algoritmos alcançam $99{,}34\%$ no Dataset Normal; já no Dataset Exponencial, a acurácia cai para $88{,}50\%$ no Naive Bayes e $88{,}45\%$ na Regressão Logística, o que está relacionado à maior sobreposição entre as duas classes nesse conjunto de dados.
 
+Como avaliação complementar, executou-se o mesmo protocolo de medição (30 rodadas de aquecimento e mediana de 5 repetições na mesma máquina física) para as versões sequenciais de referência em Scala puro (uma única \textit{thread}, sem Spark), comparando-as com as execuções paralelas em \texttt{local[4]}. As Figuras \ref{fig:seq_par_nb} e \ref{fig:seq_par_rl} apresentam essa comparação para o Naive Bayes e para a Regressão Logística, respectivamente.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../saida/graficos/comparativo_sequencial_paralelo_naive_bayes.png}
+\caption{Comparação do tempo total de execução entre a implementação sequencial (Scala, 1 \textit{thread}) e a paralela (Spark \texttt{local[4]}) para o Naive Bayes.}
+\label{fig:seq_par_nb}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../saida/graficos/comparativo_sequencial_paralelo_regressao_logistica.png}
+\caption{Comparação do tempo total de execução entre a implementação sequencial (Scala, 1 \textit{thread}) e a paralela (Spark \texttt{local[4]}) para a Regressão Logística.}
+\label{fig:seq_par_rl}
+\end{figure}
+
+A partir das Figuras \ref{fig:seq_par_nb} e \ref{fig:seq_par_rl}, observa-se a relação entre o custo fixo do ambiente paralelo e a taxa de crescimento com o volume de dados. Em 10.000 pontos, as versões sequenciais são mais rápidas nos dois algoritmos ($2{,}60\text{ ms}$ e $2{,}38\text{ ms}$ no Naive Bayes; $13{,}85\text{ ms}$ e $12{,}42\text{ ms}$ na Regressão Logística), pois operam diretamente na memória principal sem o custo de agendamento de tarefas e coordenação do Spark. Entretanto, à medida que a base cresce até 150.000 registros, o tempo sequencial aumenta de forma acentuada, subindo para $38{,}76\text{ ms}$ ($14{,}9\times$) no Normal e $35{,}85\text{ ms}$ ($15{,}1\times$) no Exponencial para o Naive Bayes, e para $292{,}16\text{ ms}$ ($21{,}1\times$) no Normal e $412{,}41\text{ ms}$ ($33{,}2\times$) no Exponencial para a Regressão Logística.
+
+As curvas paralelas em \texttt{local[4]}, que crescem apenas entre $1{,}27\times$ e $1{,}66\times$ no mesmo intervalo, aproximam-se progressivamente das curvas sequenciais. No Naive Bayes, em 150.000 pontos, o tempo total paralelo já fica próximo do sequencial ($42{,}24\text{ ms}$ contra $38{,}76\text{ ms}$ no Normal; $37{,}96\text{ ms}$ contra $35{,}85\text{ ms}$ no Exponencial), e considerando isoladamente a etapa de treinamento (\texttt{fit}), a versão paralela já supera a sequencial nos dois conjuntos ($31{,}72\text{ ms}$ contra $35{,}76\text{ ms}$ no Normal e $30{,}24\text{ ms}$ contra $33{,}18\text{ ms}$ no Exponencial). Na Regressão Logística, a razão entre o tempo paralelo e o sequencial reduz-se de mais de 30 vezes, em 10.000 amostras, para $1{,}92\times$ no Normal e $1{,}40\times$ no Exponencial em 150.000 amostras, sugerindo que o ponto em que a execução paralela passa a superar a sequencial ocorre logo acima do limite superior testado, quando o custo aritmético das 100 iterações compensa o custo fixo de coordenação por rodada do Spark.
+
 % ============================================================================
 \section{Conclusões}
 
@@ -357,7 +377,7 @@ Os testes comparativos contra as versões sequenciais de referência mostraram c
 
 Na etapa de predição, o uso de \textit{broadcast} do modelo combinado a \texttt{mapPartitions}, sem \textit{shuffle}, manteve os tempos entre $5\text{ ms}$ e $11\text{ ms}$ nos dois algoritmos em todos os volumes testados. Verificou-se também que a troca de uma distribuição normal simétrica por uma distribuição exponencial assimétrica não alterou de modo relevante o tempo de execução dos algoritmos, afetando apenas a acurácia de modo semelhante nos dois classificadores.
 
-Todavia, deve-se observar que os experimentos foram realizados em uma única máquina com 4 núcleos, com bases de até 150.000 registros de 4 atributos e número fixo de 100 iterações na Regressão Logística. Em trabalhos futuros, pode-se avaliar conjuntos maiores, na escala de milhões de amostras e com mais atributos, situação em que o custo computacional por partição tende a superar o custo fixo de coordenação do Spark, além de testar critérios de parada antecipada na Regressão Logística e variar o número de núcleos em um ambiente distribuído.
+Todavia, os experimentos foram realizados em uma única máquina com 4 núcleos, com bases de até 150.000 registros de 4 atributos e 100 iterações fixas na Regressão Logística. A comparação contra as versões sequenciais em Scala mostrou que, em volumes pequenos, o custo fixo do Spark supera o ganho do paralelismo, mas a menor inclinação das curvas paralelas aproxima os tempos já em 150.000 pontos (com o \texttt{fit} paralelo do Naive Bayes já mais rápido que o sequencial). Em trabalhos futuros, pode-se avaliar bases maiores e com mais atributos, quando o custo por partição tende a superar o custo fixo do Spark, além de testar parada antecipada na Regressão Logística e variar o número de núcleos em ambiente distribuído.
 
 % ============================================================================
 \newpage
