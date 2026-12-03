@@ -64,16 +64,37 @@
 \setlength{\headsep}{2.5cm}
 \fancyheadoffset{0pt}
 
+\lstdefinelanguage{Scala}{
+	morekeywords={abstract,case,catch,class,def,do,else,extends,false,final,finally,for,forSome,if,implicit,import,lazy,match,new,null,object,override,package,private,protected,return,sealed,super,this,throw,trait,true,try,type,val,var,while,with,yield},
+	otherkeywords={=>,<-,<\%,<:,>:,\#,@},
+	sensitive=true,
+	morecomment=[l]{//},
+	morecomment=[n]{/*}{*/},
+	morestring=[b]",
+	morestring=[b]',
+	morestring=[b]"""
+}
+
+\renewcommand{\lstlistingname}{Código}
+
 \lstset {
-	basicstyle=\fontfamily{cmtt}\selectfont\small,
-	backgroundcolor=\color{gray!15},
+	language=Scala,
+	basicstyle=\fontfamily{cmtt}\selectfont\footnotesize\linespread{1.02}\selectfont,
+	keywordstyle=\bfseries,
+	commentstyle=\itshape\color{gray!75!black},
+	backgroundcolor=\color{gray!8},
 	showspaces=false,
 	showstringspaces=false,
 	showtabs=false,
+	keepspaces=true,
 	frame=single,
-	rulecolor=\color{black},
-	tabsize=3,
-	captionpos=b,
+	rulecolor=\color{black!40},
+	numbers=left,
+	numberstyle=\tiny\color{gray},
+	numbersep=8pt,
+	xleftmargin=12pt,
+	tabsize=2,
+	captionpos=t,
 	breaklines=true,
 	breakatwhitespace=false,
 	upquote=true,
@@ -85,8 +106,10 @@
         {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1
         {ó}{{\'o}}1 {õ}{{\~o}}1 {ô}{{\^o}}1
         {ú}{{\'u}}1 {ü}{{\"u}}1 {ç}{{\c{c}}}1
-        {Á}{{\'A}}1 {Ã}{{\~A}}1 {É}{{\'E}}1 {Í}{{\'I}}1
-        {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ç}{{\c{C}}}1
+        {Á}{{\'A}}1 {À}{{\`A}}1 {Ã}{{\~A}}1 {Â}{{\^A}}1
+        {É}{{\'E}}1 {Ê}{{\^E}}1 {Í}{{\'I}}1
+        {Ó}{{\'O}}1 {Õ}{{\~O}}1 {Ô}{{\^O}}1
+        {Ú}{{\'U}}1 {Ü}{{\"U}}1 {Ç}{{\c{C}}}1
 }
 
 \setstretch{1.2}
@@ -125,7 +148,7 @@ Este trabalho está organizado da seguinte forma. Inicia-se, na Seção 2, apres
 
 
 
-Para que os dois algoritmos fossem comparados nas mesmas condições, definiu-se um contrato comum em Scala (\texttt{Contrato.scala}) compartilhado pelas duas duplas. As amostras são representadas pela estrutura imutável \texttt{Ponto}, que armazena o vetor de atributos (\texttt{Array[Double]}) e o rótulo (\texttt{Int}), sendo serializável para uso em \textit{Resilient Distributed Datasets} (RDDs) do Apache Spark \cite{zaharia2012}. A interface de execução é padronizada pela \texttt{trait Classificador[M]}, parametrizada pelo tipo do modelo treinado \texttt{M}, que define dois métodos obrigatórios: \texttt{fit}, recebendo o \texttt{SparkContext} e o \texttt{RDD[Ponto]} de treino e retornando o modelo \texttt{M}, e \texttt{predict}, recebendo o \texttt{SparkContext}, o \texttt{RDD[Ponto]} de teste e o modelo \texttt{M}, retornando um \texttt{RDD[Int]} com as classes preditas. Dessa forma, ambos os algoritmos recebem o mesmo tipo de entrada, produzem o mesmo formato de saída (\texttt{label\_real,label\_predito}) e podem ser avaliados pelo mesmo procedimento de medição de tempo.
+Para que os dois algoritmos fossem comparados nas mesmas condições, definiu-se um contrato comum em Scala (\texttt{Contrato.scala}) compartilhado pelas duas duplas. As amostras são representadas pela estrutura imutável \texttt{Ponto}, que armazena o vetor de atributos (\texttt{Array[Double]}) e o rótulo (\texttt{Int}), sendo serializável para uso em \textit{Resilient Distributed Datasets} (RDDs) do Apache Spark \cite{zaharia2012}. A interface de execução é padronizada pela \texttt{trait Classificador[M]}, parametrizada pelo tipo do modelo treinado \texttt{M}, que define dois métodos obrigatórios: \texttt{fit}, recebendo o \texttt{SparkContext} e o \texttt{RDD[Ponto]} de treino e retornando o modelo \texttt{M}, e \texttt{predict}, recebendo o \texttt{SparkContext}, o \texttt{RDD[Ponto]} de teste e o modelo \texttt{M}, retornando um \texttt{RDD[Int]} com as classes preditas. Dessa forma, ambos os algoritmos recebem o mesmo tipo de entrada, produzem o mesmo formato de saída (\texttt{label\_real,label\_predito}) e podem ser avaliados pelo mesmo procedimento de medição de tempo. Os códigos-fonte completos da interface compartilhada e dos dois classificadores são apresentados nos Apêndices \ref{ap:contrato}, \ref{ap:nb} e \ref{ap:rl}.
 
 % ============================================================================
 \subsection{Algoritmo 1: Naive Bayes Gaussiano}
@@ -440,6 +463,52 @@ ZAHARIA, M.; CHOWDHURY, M.; DAS, T.; DAVE, A.; MA, J.; MCCAULEY, M.; FRANKLIN, M
 In: \textit{USENIX Symposium on Networked Systems Design and Implementation (NSDI)}, 2012.
 
 \end{thebibliography}
+
+% ============================================================================
+\newpage
+\appendix
+\titleformat{\section}{\normalfont\bfseries\uppercase}{APÊNDICE \thesection:}{0.6em}{}
+
+\section{Contrato Compartilhado}
+\label{ap:contrato}
+
+Neste apêndice, apresenta-se o código da interface comum (\texttt{io-e-contrato/Contrato.scala}) utilizada pelas duas duplas para padronizar a representação das amostras, dos modelos treinados e dos métodos \texttt{fit} e \texttt{predict}.
+
+\lstinputlisting[caption={Interface comum e estruturas de dados compartilhadas (\texttt{io-e-contrato/Contrato.scala}).}]{../io-e-contrato/Contrato.scala}
+
+% ============================================================================
+\newpage
+\section{Código do Algoritmo Naive Bayes Gaussiano}
+\label{ap:nb}
+
+Neste apêndice, apresentam-se os módulos de treinamento (\texttt{NaiveBayesFit.scala}), predição (\texttt{NaiveBayesPredict.scala}) e integração ao contrato (\texttt{NaiveBayes.scala}) desenvolvidos pela Dupla 1.
+
+\lstinputlisting[caption={Treinamento paralelo em passagem única e versão sequencial de referência (\texttt{NaiveBayesFit.scala}).}]{../naive-bayes/src/main/scala/NaiveBayesFit.scala}
+
+\lstinputlisting[caption={Predição paralela via \textit{broadcast}, versão sequencial e cálculo de acurácia (\texttt{NaiveBayesPredict.scala}).}]{../naive-bayes/src/main/scala/NaiveBayesPredict.scala}
+
+\lstinputlisting[caption={Integração do Naive Bayes à interface \texttt{Classificador[ModeloNB]} (\texttt{NaiveBayes.scala}).}]{../naive-bayes/src/main/scala/NaiveBayes.scala}
+
+% ============================================================================
+\newpage
+\section{Código do Algoritmo Regressão Logística}
+\label{ap:rl}
+
+{\sloppy
+Neste apêndice, apresentam-se os módulos de funções auxiliares (\texttt{FuncoesRL.scala}), treinamento paralelo (\texttt{RegressaoLogisticaFit.scala}), predição paralela (\texttt{RegressaoLogisticaPredict.scala}), referência sequencial (\texttt{RegressaoLogisticaSequencial.scala}) e integração ao contrato (\texttt{RegressaoLogistica.scala}) desenvolvidos pela Dupla 2.
+\par}
+
+\lstinputlisting[caption={Funções matemáticas auxiliares da Regressão Logística (\texttt{FuncoesRL.scala}).}]{../regressao-logistica/src/main/scala/FuncoesRL.scala}
+
+\newpage
+\lstinputlisting[caption={Treinamento paralelo por Descida do Gradiente em Lote (\texttt{RegressaoLogisticaFit.scala}).}]{../regressao-logistica/src/main/scala/RegressaoLogisticaFit.scala}
+
+\lstinputlisting[caption={Predição paralela via \textit{broadcast} e cálculo de acurácia (\texttt{RegressaoLogisticaPredict.scala}).}]{../regressao-logistica/src/main/scala/RegressaoLogisticaPredict.scala}
+
+\newpage
+\lstinputlisting[caption={Implementação sequencial de referência da Regressão Logística (\texttt{RegressaoLogisticaSequencial.scala}).}]{../regressao-logistica/src/main/scala/RegressaoLogisticaSequencial.scala}
+
+\lstinputlisting[caption={Integração da Regressão Logística à interface \texttt{Classificador[ModeloRL]} (\texttt{RegressaoLogistica.scala}).}]{../regressao-logistica/src/main/scala/RegressaoLogistica.scala}
 
 % ============================================================================
 
