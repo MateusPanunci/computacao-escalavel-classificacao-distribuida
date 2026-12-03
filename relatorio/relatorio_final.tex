@@ -38,6 +38,7 @@
 \usepackage{titlesec}
 \usepackage{hyperref}
 
+
 \hypersetup{
     colorlinks=true,
     linkcolor=black,
@@ -231,7 +232,7 @@ b^{(t+1)} = b^{(t)} - \frac{\eta}{N} \sum_{n=1}^{N} \big(\hat{p}(\mathbf{x}^{(n)
 \label{eq:rl_update}
 \end{equation}
 
-Para ilustrar o funcionamento da Eq. (\ref{eq:rl_sigmoide}), considere os parâmetros aproximados obtidos no treinamento sobre o Dataset Normal ($w_i \approx 0{,}78$ para os quatro atributos e $b \approx 0{,}0017$) aplicados ao mesmo ponto $\mathbf{x} = (1{,}2,\; 0{,}8,\; -0{,}3,\; 1{,}5)$ do exemplo anterior. A combinação linear resulta em $z = 0{,}78 \cdot (1{,}2 + 0{,}8 - 0{,}3 + 1{,}5) + 0{,}0017 \approx 2{,}50$, produzindo $\hat{p}(\mathbf{x}) = \sigma(2{,}50) \approx 0{,}924$. Como $0{,}924 \ge 0{,}5$, o classificador atribui o ponto à classe $1$.
+%Para ilustrar o funcionamento da Eq. (\ref{eq:rl_sigmoide}), considere os parâmetros aproximados obtidos no treinamento sobre o Dataset Normal ($w_i \approx 0{,}78$ para os quatro atributos e $b \approx 0{,}0017$) aplicados ao mesmo ponto $\mathbf{x} = (1{,}2,\; 0{,}8,\; -0{,}3,\; 1{,}5)$ do exemplo anterior. A combinação linear resulta em $z = 0{,}78 \cdot (1{,}2 + 0{,}8 - 0{,}3 + 1{,}5) + 0{,}0017 \approx 2{,}50$, produzindo $\hat{p}(\mathbf{x}) = \sigma(2{,}50) \approx 0{,}924$. Como $0{,}924 \ge 0{,}5$, o classificador atribui o ponto à classe $1$.
 
 A adequação ao contrato comum do grupo é realizada em \texttt{RegressaoLogistica.scala}, que implementa \texttt{Classificador[ModeloRL]} utilizando a estrutura imutável e serializável \texttt{ModeloRL(pesos, intercepto)} definida em \texttt{Contrato.scala}. A paralelização apoia-se na decomposição de dados \cite{mattson2004} sobre RDDs, detalhada nas subseções a seguir.
 
@@ -310,28 +311,30 @@ Os testes de escalabilidade foram executados em sequência na máquina descrita 
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.96\textwidth]{../saida/graficos/escalabilidade_normal.png}
+\includegraphics[width=0.8\textwidth]{../saida/graficos/escalabilidade_normal.png}
 \caption{Comportamento de escalabilidade (Tamanho do Dataset em função do Tempo de Execução Total) para o Dataset Normal.}
 \label{fig:esc_normal}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.96\textwidth]{../saida/graficos/escalabilidade_exponencial.png}
+\includegraphics[width=0.8\textwidth]{../saida/graficos/escalabilidade_exponencial.png}
 \caption{Comportamento de escalabilidade (Tamanho do Dataset em função do Tempo de Execução Total) para o Dataset Exponencial.}
 \label{fig:esc_exponencial}
 \end{figure}
 
 A partir das Figuras \ref{fig:esc_normal} e \ref{fig:esc_exponencial}, observa-se uma diferença de aproximadamente uma ordem de grandeza entre os tempos totais dos dois classificadores. No Dataset Normal, o tempo total do Naive Bayes passa de $30{,}19\text{ ms}$, em 10.000 pontos, para $42{,}24\text{ ms}$, em 150.000 pontos (aumento de $1{,}40\times$); no mesmo intervalo, a Regressão Logística passa de $442{,}65\text{ ms}$ para $561{,}03\text{ ms}$ (aumento de $1{,}27\times$). No Dataset Exponencial, verifica-se uma tendência semelhante: o Naive Bayes varia de $22{,}91\text{ ms}$ para $37{,}96\text{ ms}$ ($1{,}66\times$) e a Regressão Logística varia de $448{,}63\text{ ms}$ para $577{,}51\text{ ms}$ ($1{,}29\times$). Desse modo, na faixa avaliada, a Regressão Logística utilizou entre $13{,}3$ e $19{,}6$ vezes mais tempo total que o Naive Bayes.
 
+\begin{figure}[H]
+	\centering
+	\includegraphics[scale=.25]{../saida/graficos/decomposicao_fit_predict_naive_bayes.png}
+	\caption{Decomposição do tempo de execução entre treinamento (\texttt{fit}) e predição (\texttt{predict}) para o Naive Bayes nos dois conjuntos de dados.}
+	\label{fig:decomp_nb}
+\end{figure}
+
+
 Para compreender melhor a origem dessa diferença e a forma como o tempo cresce com o número de registros, as Figuras \ref{fig:decomp_nb} e \ref{fig:decomp_rl} mostram a separação do tempo total de cada algoritmo entre o treinamento (\texttt{fit}) e a predição (\texttt{predict}) nos dois conjuntos de dados.
 
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{../saida/graficos/decomposicao_fit_predict_naive_bayes.png}
-\caption{Decomposição do tempo de execução entre treinamento (\texttt{fit}) e predição (\texttt{predict}) para o Naive Bayes nos dois conjuntos de dados.}
-\label{fig:decomp_nb}
-\end{figure}
 
 \begin{figure}[H]
 \centering
