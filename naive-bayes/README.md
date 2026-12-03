@@ -107,7 +107,7 @@ sbt "runMain RunnerBenchmark 4 5"           # benchmark de escalabilidade: local
 A partir dos CSVs salvos em `naive-bayes/saida/tempos_*.csv` (`tempos_naive_bayes_normal.csv`, `tempos_naive_bayes_exponencial.csv` e, após a integração, os CSVs da Regressão Logística no mesmo formato):
 
 ```bash
-python3 scripts/gerar_graficos.py           # salva os PNGs em saida/graficos/
+python3 ../scripts/gerar_graficos.py --entrada saida --saida saida/graficos   # salva os PNGs em saida/graficos/
 ```
 
 O script utiliza `matplotlib` quando disponível e recorre automaticamente ao `pycairo` nativo como fallback.
@@ -126,4 +126,4 @@ O apoio de IA restringiu-se exclusivamente aos arquivos auxiliares permitidos (l
 | `naive-bayes/src/main/scala/VerificarAmbiente.scala` | Script de verificação inicial da `SparkSession` e leitura dos CSVs. |
 | `naive-bayes/src/main/scala/NaiveBayesTestPredict.scala`, `NaiveBayesTestFit.scala` e `naive-bayes/rodar_teste.sh` | Scripts de automação dos testes de validação e registro de histórico em `saida/historico_testes.txt`. |
 | `naive-bayes/src/main/scala/RunnerBenchmark.scala` | Automação da bateria de testes de escalabilidade (`10k` a `150k`), aquecimento da JVM e gravação dos CSVs de tempos. |
-| `naive-bayes/scripts/gerar_graficos.py` | Script Python para geração automatizada dos gráficos de escalabilidade a partir dos CSVs. |
+| `scripts/gerar_graficos.py` | Script Python compartilhado para geração automatizada dos gráficos de escalabilidade a partir dos CSVs. |

@@ -11,7 +11,7 @@ Em conformidade com a **Seção 5.1 (Política de Uso de Inteligência Artificia
 | `naive-bayes/src/main/scala/VerificarAmbiente.scala` | Setup do ambiente: teste rápido que sobe o Spark em `local[k]` e lê os CSVs com `IOUtils` (não contém lógica do algoritmo). |
 | `naive-bayes/src/main/scala/NaiveBayesTestPredict.scala`, `NaiveBayesTestFit.scala` e `naive-bayes/rodar_teste.sh` | Scripts auxiliares de automação dos testes de validação e registro de histórico em `naive-bayes/saida/historico_testes.txt`. |
 | `naive-bayes/src/main/scala/RunnerBenchmark.scala` | Automação da bateria de testes de escalabilidade (`10k` a `150k`), aquecimento da JVM e gravação dos CSVs de tempos. |
-| `naive-bayes/scripts/gerar_graficos.py` | Script Python para geração automatizada dos gráficos de escalabilidade a partir dos CSVs de tempos. |
+| `scripts/gerar_graficos.py` | Script Python compartilhado na raiz para geração automatizada dos gráficos de escalabilidade (individuais e comparativos) a partir dos CSVs de tempos. |
 
 ## Escopo e Isolamento
 - **Lógica paralela/distribuída:** **Nenhuma** parte da lógica paralela ou sequencial do algoritmo Naive Bayes (`NaiveBayesFit.scala`, `NaiveBayesPredict.scala` e `NaiveBayes.scala`) foi gerada por IA, sendo desenvolvida pelos integrantes da dupla conforme registrado no histórico de commits do repositório.
@@ -27,7 +27,7 @@ Ferramentas de Inteligência Artificial foram utilizadas **exclusivamente** no a
 | :--- | :--- |
 | `regressao-logistica/build.sbt` e `regressao-logistica/project/build.properties` | Setup do ambiente: configuração do projeto sbt (Scala 2.12.18, Spark 3.5.0), inclusão de `../io-e-contrato/` como fonte e opções da JVM para Java 17/21. Mesmo padrão do Naive Bayes. |
 | `regressao-logistica/src/main/scala/RunnerBenchmark.scala` | Automação da bateria de testes de escalabilidade (`10k` a `150k`), aquecimento da JVM e gravação dos CSVs de tempos. Mesmo padrão do Naive Bayes, com troca do nome do algoritmo. |
-| `regressao-logistica/src/main/scala/RegressaoLogisticaTestFit.scala` | Script auxiliar de automação dos testes de validação: compara o fit sequencial com o paralelo e registra o histórico em `regressao-logistica/saida/historico_testes.txt`. |
+| `regressao-logistica/src/main/scala/RegressaoLogisticaTestPredict.scala` e `RegressaoLogisticaTestFit.scala` | Scripts auxiliares de automação dos testes de validação (sequencial vs. paralelo) e registro do histórico em `regressao-logistica/saida/historico_testes.txt`. |
 | `regressao-logistica/src/main/scala/RegressaoLogistica.scala` | Ligação entre a interface `Classificador[ModeloRL]` e as funções `fitParalelo` e `predictParalelo` (apenas delegação, sem lógica do algoritmo). |
 
 ### Escopo e Isolamento
