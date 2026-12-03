@@ -1,0 +1,341 @@
+\documentclass[11pt]{article}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{pgf,tikz,pgfplots}
+\usepackage{mathrsfs}
+\usepackage{color}
+\usepackage{soulutf8}
+\usepackage{siunitx}
+\usepackage{gensymb}
+\usepackage{textcomp}
+\usepackage[font=footnotesize, justification=justified]{caption}
+\usepackage[font=scriptsize]{subcaption}
+\usepackage{listingsutf8}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{ragged2e}
+\usepackage{tabularx}
+\usepackage{url}
+\usepackage{adjustbox}
+\usepackage{etoolbox}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{bm}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{amsthm,thmtools}
+\usepackage{scalerel}
+\usepackage{mdframed}
+\usepackage{multicol}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue
+}
+
+\usepackage{geometry}
+\geometry{a4paper,
+        width=150mm,
+        top=20mm,
+        bottom=40mm,
+        bindingoffset=3mm
+}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhead{}
+\fancyhead[L]{\noindent{\Large \textbf{Ciência de Dados e Inteligência Artificial}}\\
+                {\normalsize \textbf{Disciplina:} Computação Escalável} \\
+                {\normalsize \textbf{Professor:} Larissa C. Shimomura}}
+\fancyhead[R]{\includegraphics[width = 0.4\textwidth]{logo_uel.png}}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\headsep}{2.5cm}
+\fancyheadoffset{1cm}
+
+\lstset {
+	basicstyle=\fontfamily{cmtt}\selectfont\small,
+	backgroundcolor=\color{gray!15},
+	showspaces=false,
+	showstringspaces=false,
+	showtabs=false,
+	frame=single,
+	rulecolor=\color{black},
+	tabsize=3,
+	captionpos=b,
+	breaklines=true,
+	breakatwhitespace=false,
+	upquote=true,
+	inputencoding=utf8,
+	extendedchars=true,
+	columns=fullflexible,
+        literate=
+        {á}{{\'a}}1 {à}{{\`a}}1 {ã}{{\~a}}1 {â}{{\^a}}1
+        {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1
+        {ó}{{\'o}}1 {õ}{{\~o}}1 {ô}{{\^o}}1
+        {ú}{{\'u}}1 {ü}{{\"u}}1 {ç}{{\c{c}}}1
+        {Á}{{\'A}}1 {Ã}{{\~A}}1 {É}{{\'E}}1 {Í}{{\'I}}1
+        {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ç}{{\c{C}}}1
+}
+
+\setstretch{1.2}
+\titleformat{\section}{\normalfont\bfseries\uppercase}{\thesection.}{1em}{}
+\titleformat{\subsection}{\normalfont\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalfont\bfseries}{\thesubsubsection}{1em}{}
+
+\begin{document}
+
+\begin{center}
+    \Large\textbf{Relatório Final: Projeto Prático de Processamento Paralelo e Distribuído}\\[0.4em]
+    \normalsize\textbf{Integrantes:} Guilherme Costanzi, Rafael Figueiredo Cobo,\\
+    Mateus Panunci Gonçalves e Alexandre da Silva Marchioli
+\end{center}
+
+% ============================================================================
+\section{Introdução}
+
+Com o crescimento contínuo do volume de dados produzidos em aplicações científicas e industriais, algoritmos tradicionais de aprendizado de máquina executados de forma sequencial passam a encontrar limitações de tempo de processamento e de memória. Dentro desse contexto, modelos de programação paralela e distribuída tornam-se uma alternativa para viabilizar o treinamento e a inferência sobre bases maiores, distribuindo o trabalho entre múltiplos núcleos de processamento ou nós de um \textit{cluster} \cite{chu2006,meng2016}.
+
+Neste trabalho, escolheu-se a tarefa de classificação supervisionada binária. Dado um conjunto de amostras rotuladas $\mathcal{D} = \{(\mathbf{x}^{(1)}, y^{(1)}), \dots, (\mathbf{x}^{(N)}, y^{(N)})\}$, em que cada vetor $\mathbf{x}^{(n)} \in \mathbb{R}^{d}$ representa $d$ atributos numéricos contínuos e $y^{(n)} \in \{0, 1\}$ indica a classe correspondente, o objetivo consiste em estimar um modelo a partir de um conjunto de treinamento e utilizá-lo para prever os rótulos de um conjunto de teste.
+
+Para o estudo comparativo de escalabilidade e eficiência computacional, o grupo selecionou dois algoritmos clássicos com estruturas de execução distintas: o Naive Bayes Gaussiano e a Regressão Logística. O Naive Bayes é um classificador probabilístico generativo cujo treinamento pode ser formulado em uma única passagem sobre os dados, a partir do acúmulo de somas suficientes por classe \cite{chu2006}. A Regressão Logística, por sua vez, é um modelo discriminativo cujo treinamento costuma depender de otimização iterativa sobre os dados, exigindo múltiplas atualizações de parâmetros até a convergência ou até um limite fixo de iterações \cite{chu2006,meng2016}. Essa diferença estrutural permite observar, sob a mesma interface de programação e sob os mesmos dados, como algoritmos de passagem única e algoritmos iterativos respondem ao aumento gradual do número de registros.
+
+Este relatório está organizado da seguinte forma. Na Seção 2, apresentam-se os fundamentos teóricos, a interface comum adotada pelo grupo e as decisões de paralelização de cada algoritmo. Na Seção 3, descrevem-se os dois conjuntos de dados sintéticos utilizados, a linguagem adotada e a configuração do ambiente experimental. Na Seção 4, reserva-se a apresentação dos gráficos e da análise de escalabilidade em prosa após a conclusão de todos os experimentos. Por fim, na Seção 5, reservam-se as considerações finais e conclusões, seguidas pela declaração de uso de Inteligência Artificial.
+
+% ============================================================================
+% ============================================================================
+
+\section{Algoritmos Implementados}
+
+
+% ============================================================================
+% ============================================================================
+
+
+
+Para garantir uma comparação justa entre as duas soluções, definiu-se um contrato comum em Scala (\texttt{Contrato.scala}) compartilhado pelas duas duplas. As amostras são representadas pela estrutura imutável \texttt{Ponto}, que armazena o vetor de atributos (\texttt{Array[Double]}) e o rótulo (\texttt{Int}), sendo serializável para uso em \textit{Resilient Distributed Datasets} (RDDs) do Apache Spark \cite{zaharia2012}. A interface de execução é padronizada pela \texttt{trait Classificador[M]}, parametrizada pelo tipo do modelo treinado \texttt{M}, que define dois métodos obrigatórios: \texttt{fit}, recebendo o \texttt{SparkContext} e o \texttt{RDD[Ponto]} de treino e retornando o modelo \texttt{M}, e \texttt{predict}, recebendo o \texttt{SparkContext}, o \texttt{RDD[Ponto]} de teste e o modelo \texttt{M}, retornando um \texttt{RDD[Int]} com as classes preditas. Dessa forma, ambos os algoritmos recebem o mesmo tipo de entrada, produzem o mesmo formato de saída (\texttt{label\_real,label\_predito}) e podem ser avaliados pelo mesmo procedimento de medição de tempo.
+
+% ============================================================================
+\subsection{Algoritmo 1: Naive Bayes Gaussiano}
+
+O classificador Naive Bayes fundamenta-se no Teorema de Bayes para estimar a probabilidade a posteriori de uma classe $c \in \mathcal{C}$ dado um vetor de atributos $\mathbf{x} = (x_1, x_2, \dots, x_d)$ \cite{langley1992}:
+
+\begin{equation}
+P(C = c \mid \mathbf{x}) = \frac{P(C = c)\, P(\mathbf{x} \mid C = c)}{P(\mathbf{x})},
+\label{eq:bayes}
+\end{equation}
+
+\noindent em que $P(C = c)$ representa a probabilidade a priori (\textit{prior}) da classe $c$, $P(\mathbf{x} \mid C = c)$ representa a verossimilhança de observar $\mathbf{x}$ condicionada à classe $c$ e $P(\mathbf{x})$ é a evidência. Como o denominador $P(\mathbf{x})$ é positivo e independe da classe $c$ avaliada, ele pode ser omitido na regra de decisão por máximo a posteriori. Assumindo a hipótese de independência condicional entre os atributos dada a classe, isto é, $P(\mathbf{x} \mid C = c) = \prod_{i=1}^{d} P(x_i \mid C = c)$, a classe predita $\hat{y}$ é obtida por:
+
+\begin{equation}
+\hat{y} = \arg\max_{c \in \mathcal{C}} \left[ P(C = c) \prod_{i=1}^{d} P(x_i \mid C = c) \right].
+\label{eq:nb_regra}
+\end{equation}
+
+Como os atributos dos conjuntos de dados utilizados são contínuos, adota-se o modelo Gaussiano, assumindo que cada atributo $x_i$ dentro da classe $c$ segue uma distribuição normal com média $\mu_{c,i}$ e variância $\sigma_{c,i}^2$:
+
+\begin{equation}
+P(x_i \mid C = c) = \frac{1}{\sqrt{2\pi\sigma_{c,i}^2}} \exp\left( - \frac{(x_i - \mu_{c,i})^2}{2\sigma_{c,i}^2} \right).
+\label{eq:gaussiana}
+\end{equation}
+
+Na implementação computacional, o produto sucessivo de densidades pequenas pode levar ao fenômeno de \textit{underflow} numérico em ponto flutuante. Para evitar esse problema, aplica-se o logaritmo natural à Eq. (\ref{eq:nb_regra}). Como o logaritmo é uma função estritamente crescente, o argumento que maximiza a expressão permanece inalterado e o produto transforma-se em soma. Adicionalmente, soma-se uma constante de suavização $\epsilon = 10^{-9}$ à probabilidade a priori e à variância, prevenindo divisões por zero ou cálculo de $\ln(0)$ caso algum atributo apresente variância nula. Obtém-se, assim, a função de pontuação implementada na predição:
+
+\begin{equation}
+\text{score}(c \mid \mathbf{x}) = \ln\big(P(C = c) + \epsilon\big) + \sum_{i=1}^{d} \left[ -\frac{1}{2}\ln\big(2\pi(\sigma_{c,i}^2 + \epsilon)\big) - \frac{(x_i - \mu_{c,i})^2}{2(\sigma_{c,i}^2 + \epsilon)} \right].
+\label{eq:log_score}
+\end{equation}
+
+Para ilustrar o funcionamento da Eq. (\ref{eq:log_score}), considere um modelo com duas classes equiprováveis ($P(C=0) = P(C=1) = 0{,}5$), médias $\mu_0 = -1{,}5$ e $\mu_1 = 1{,}5$ e variância $\sigma^2 = 1{,}44$ em cada atributo. Para o ponto $\mathbf{x} = (1{,}2,\; 0{,}8,\; -0{,}3,\; 1{,}5)$, mesmo que o terceiro atributo ($-0{,}3$) esteja ligeiramente mais próximo da média da classe $0$, a soma das contribuições dos quatro atributos resulta em $\text{score}(0 \mid \mathbf{x}) = -13{,}09$ e $\text{score}(1 \mid \mathbf{x}) = -6{,}42$. Como $-6{,}42 > -13{,}09$, o classificador atribui o ponto à classe $1$.
+
+A paralelização do Naive Bayes foi construída sobre a decomposição de dados \cite{mattson2004} em RDDs, dividindo os registros entre as partições gerenciadas pelos núcleos do ambiente Spark. Nas subseções seguintes, detalham-se as decisões adotadas para o treinamento, para a predição e para a validação do algoritmo.
+
+% ============================================================================
+\subsubsection{Treinamento em passagem única (\textit{Summation Form})}
+
+A definição direta da variância exige duas passagens pelos dados, uma para o cálculo da média e outra para o acúmulo dos desvios quadráticos. Para evitar duas leituras distribuídas do RDD, utilizou-se no módulo \texttt{NaiveBayesFit.scala} a formulação em \textit{Summation Form} \cite{chu2006} baseada na identidade $\text{Var}(X) = \mathbb{E}[X^2] - (\mathbb{E}[X])^2$, mantendo para cada classe a estrutura imutável \texttt{Somas(contagem, soma, somaQuadrados)}. Com isso, para cada classe $c$ e atributo $i$, estimam-se a média $\mu_{c,i} = S_{c,i} / N_c$ e a variância $\sigma_{c,i}^2 = \max(0,\; Q_{c,i}/N_c - \mu_{c,i}^2)$, em que o limitador inferior em zero evita variâncias levemente negativas decorrentes de arredondamento numérico.
+
+Como a soma componente a componente de dois objetos \texttt{Somas} é associativa e comutativa, cada partição mapeia seus pontos para pares \texttt{(label, Somas)} por meio da transformação \texttt{map} e realiza a agregação com \texttt{reduceByKey}, seguindo o modelo de redução por chave \cite{dean2004,karau2015}. A escolha de \texttt{reduceByKey} em lugar de \texttt{groupByKey} deve-se ao fato de o primeiro executar uma redução local (\textit{combiner}) dentro de cada partição antes da etapa de \textit{shuffle} \cite{karau2015}. Assim, em vez de transferir dezenas de milhares de registros individuais pela rede ou entre partições, cada partição envia apenas um resumo \texttt{Somas} por classe. Por fim, a ação \texttt{collectAsMap} traz esses resumos reduzidos ao \textit{Driver}, onde o objeto imutável \texttt{ModeloNB} é montado com as classes ordenadas.
+
+% ============================================================================
+\subsubsection{Predição sem \textit{shuffle} via \textit{Broadcast}}
+
+O modelo treinado \texttt{ModeloNB} contém apenas as probabilidades a priori, as médias e as variâncias por classe, ocupando poucas centenas de bytes em memória. Por se tratar de uma estrutura pequena, o módulo \texttt{NaiveBayesPredict.scala} distribui o modelo aos executores por meio de \texttt{sc.broadcast(modelo)}, estratégia recomendada no Spark para difundir modelos de leitura compartilhada e evitar sua serialização repetida a cada tarefa \cite{karau2015,meng2016}.
+
+A classificação das instâncias de teste emprega a transformação estreita \texttt{mapPartitions} \cite{zaharia2012,karau2015}, na qual o valor do \textit{broadcast} é obtido uma única vez por partição e aplicado a cada ponto por meio da função \texttt{preverInstancia}. Essa organização elimina a necessidade de \textit{shuffle} durante a inferência e preserva a ordem das predições em relação aos dados de entrada.
+
+% ============================================================================
+\subsubsection{Validação contra referência sequencial}
+
+Para verificar a correção matemática da implementação paralela, desenvolveram-se versões sequenciais de treino (\texttt{fitSequencial}) e de predição (\texttt{predictSequencial}) sobre coleções padrão de Scala. Em testes de validação realizados sobre 150.000 amostras (120.000 de treino e 30.000 de teste), observou-se zero divergência nas predições entre as versões sequencial e paralela nos dois conjuntos de dados. A maior diferença numérica encontrada entre os parâmetros treinados foi da ordem de $10^{-14}$ no conjunto normal e $10^{-13}$ no exponencial em \texttt{local[*]} (12 partições), reduzindo-se a exatamente $0{,}0$ em \texttt{local[1]}, comportamento esperado devido à não associatividade estrita da aritmética de ponto flutuante IEEE 754 na soma em diferentes ordens.
+
+\subsection{Algoritmo 2: Regressão Logística}
+
+\noindent\textit{[Espaço reservado para a Dupla 2 preencher em prosa: apresentar a formulação teórica da Regressão Logística (função sigmoide, função de perda e atualização de pesos por gradiente descendente), os hiperparâmetros fixos adotados, a adequação à interface \texttt{Classificador[M]} e as decisões de paralelização em Apache Spark.]}
+
+% ============================================================================
+% ============================================================================
+
+\section{Setup Experimental}
+
+% ============================================================================
+% ============================================================================
+
+
+% ============================================================================
+\subsection{Datasets Escolhidos}
+
+Para avaliar o comportamento dos algoritmos em cenários estatísticos distintos, foram gerados dois conjuntos de dados sintéticos em formato CSV, ambos com 150.000 amostras, 4 atributos contínuos (\texttt{f1, f2, f3, f4}), rótulo binário (\texttt{0} ou \texttt{1}) e semente fixa (\texttt{seed = 42}) para garantir reprodutibilidade.
+
+O primeiro conjunto, denominado Dataset Normal (\texttt{dataset\_normal.csv}), possui seus quatro atributos amostrados de forma independente segundo distribuições normais com desvio padrão $\sigma = 1{,}2$ (variância $\sigma^2 = 1{,}44$), sendo a média $\mu = -1{,}5$ para a classe \texttt{0} e $\mu = 1{,}5$ para a classe \texttt{1}. Nesse cenário, os dados são simétricos em torno da média de cada classe e satisfazem a premissa de normalidade do Naive Bayes Gaussiano.
+
+O segundo conjunto, denominado Dataset Exponencial (\texttt{dataset\_exponencial.csv}), tem seus quatro atributos amostrados de forma independente segundo distribuições exponenciais, com parâmetro de taxa $\lambda = 1{,}5$ para a classe \texttt{0} (média aproximada de $0{,}67$ e variância aproximada de $0{,}44$) e $\lambda = 0{,}4$ para a classe \texttt{1} (média igual a $2{,}50$ e variância igual a $6{,}25$). Diferentemente do primeiro conjunto, os valores são estritamente positivos, assimétricos à direita e possuem variâncias distintas entre as classes, violando a hipótese de normalidade do Naive Bayes Gaussiano.
+
+Em ambos os arquivos, a classe de cada linha é sorteada de forma uniforme entre \texttt{0} e \texttt{1}. Desse modo, qualquer prefixo selecionado para os experimentos graduais mantém proporção próxima de 50\% para cada classe. Nos testes de escalabilidade, o tamanho da base varia de \texttt{10.000} até \texttt{150.000} registros, com incrementos regulares de \texttt{10.000} pontos (totalizando 15 pontos medidos por conjunto de dados). Em cada tamanho avaliado, aplica-se a divisão determinística de 80\% dos registros para treinamento e 20\% para teste.
+
+
+% ============================================================================
+\subsection{Linguagem e Configuração do Ambiente}
+
+Os algoritmos foram desenvolvidos em Scala 2.12.18 sobre o Apache Spark 3.5.0 (\texttt{spark-sql}), com compilação e gerenciamento de dependências realizados via \texttt{sbt}. A execução ocorre em modo local (\texttt{local[k]}) em processo JVM separado (\texttt{run / fork := true}), com limite fixo de memória de 2 GB (\texttt{-Xms2g -Xmx2g}).
+
+Para isolar o tempo efetivo dos algoritmos e lidar com a avaliação preguiçosa (\textit{Lazy Evaluation}) do Spark \cite{zaharia2012,karau2015}, o programa de medição (\texttt{RunnerBenchmark.scala}) executa a inicialização da \texttt{SparkSession}, a leitura dos arquivos CSV e o particionamento inicial fora do cronômetro. Antes de cada medição, os RDDs de treino e de teste são materializados nos executores por meio de \texttt{localCheckpoint()} seguido da ação \texttt{count()}, impedindo que o custo de envio dos dados do \textit{Driver} contamine o tempo medido. Durante a medição, cronometram-se separadamente a chamada \texttt{fit} e a chamada \texttt{predict} seguida de \texttt{count()}.
+
+Antes de iniciar o registro dos tempos de cada conjunto de dados, executam-se 30 rodadas de aquecimento sobre 150.000 pontos para estabilizar a compilação \textit{Just-In-Time} (JIT) da JVM. Observou-se nos testes preliminares que, sem esse aquecimento, as primeiras medições nos menores tamanhos incorporavam tempo adicional ligado à compilação inicial do código. Para cada volume de dados, o tempo registrado corresponde à mediana de 5 repetições consecutivas. A Tabela \ref{tab:ambiente} resume as especificações da máquina física única a ser preenchida após a bateria comparativa final com ambos os algoritmos.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Parâmetro} & \textbf{Especificação} \\
+\midrule
+Processador (CPU) & \textit{[Preencher modelo e frequência da máquina de referência]} \\
+Núcleos configurados no Spark & \texttt{local[4]} \textit{[confirmar valor final adotado para ambos os algoritmos]} \\
+Memória RAM do sistema / JVM & \textit{[Preencher RAM física]} / \texttt{-Xms2g -Xmx2g} (2 GB fixos) \\
+Sistema Operacional e JDK & \textit{[Preencher OS e versão do Java, ex.: OpenJDK 17 ou 21]} \\
+Isolamento de processos & Execução realizada sem aplicações concorrentes em segundo plano. \\
+\bottomrule
+\end{tabularx}
+\caption{Especificações da máquina física única e do ambiente de execução dos experimentos finais.}
+\label{tab:ambiente}
+\end{table}
+
+% ============================================================================
+\section{Análise de Escalabilidade}
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox{0.88\textwidth}{\centering\vspace{1.4cm}\textit{[Inserir gráfico final \texttt{escalabilidade\_normal.png} contendo as séries comparativas de Naive Bayes e Regressão Logística no Dataset Normal]}\vspace{1.4cm}}}
+\caption{Comportamento de escalabilidade (Tamanho do Dataset em função do Tempo de Execução) para o Dataset Normal.}
+\label{fig:esc_normal}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox{0.88\textwidth}{\centering\vspace{1.4cm}\textit{[Inserir gráfico final \texttt{escalabilidade\_exponencial.png} contendo as séries comparativas de Naive Bayes e Regressão Logística no Dataset Exponencial]}\vspace{1.4cm}}}
+\caption{Comportamento de escalabilidade (Tamanho do Dataset em função do Tempo de Execução) para o Dataset Exponencial.}
+\label{fig:esc_exponencial}
+\end{figure}
+
+\noindent\textit{[Espaço reservado para a análise comparativa de escalabilidade após a execução de todos os benchmarks.]}
+
+% ============================================================================
+\section{Conclusões}
+
+\noindent\textit{[Espaço reservado para as considerações finais e conclusões após a execução de todos os benchmarks.]}
+
+% ============================================================================
+\newpage
+\section*{Declaração de Uso de IA}
+
+Em conformidade com a Seção 5.1 das instruções da disciplina, declara-se que ferramentas de Inteligência Artificial não foram utilizadas na implementação da lógica paralela ou sequencial do algoritmo Naive Bayes (\texttt{NaiveBayesFit.scala}, \texttt{NaiveBayesPredict.scala} e \texttt{NaiveBayes.scala}), sendo esses módulos desenvolvidos pelos integrantes da dupla, conforme registrado no histórico de commits do repositório GitHub. O apoio de Inteligência Artificial restringiu-se aos arquivos auxiliares permitidos pela política da disciplina, listados na Tabela \ref{tab:uso_ia}.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\scriptsize}p{6.5cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\normalsize\textbf{Arquivo(s)} & \normalsize\textbf{Finalidade do uso de IA} \\
+\midrule
+\path{naive-bayes/build.sbt}\newline
+\path{naive-bayes/project/build.properties} & Configuração do ambiente \texttt{sbt}, versões Scala/Spark e parâmetros da JVM para Java 17/21. \\
+\addlinespace[4pt]
+\path{io-e-contrato/Contrato.scala} & Estruturação inicial das \texttt{case class} e da interface genérica \texttt{Classificador[M]}. \\
+\addlinespace[4pt]
+\path{io-e-contrato/IOUtils.scala} & Funções auxiliares de leitura inicial dos CSVs, divisão treino/teste e escrita das predições em CSV. \\
+\addlinespace[4pt]
+\path{naive-bayes/src/main/scala/VerificarAmbiente.scala} & Script de verificação inicial da \texttt{SparkSession} e leitura dos arquivos de dados. \\
+\addlinespace[4pt]
+\path{naive-bayes/src/main/scala/NaiveBayesTestPredict.scala}\newline
+\path{naive-bayes/src/main/scala/NaiveBayesTestFit.scala}\newline
+\path{naive-bayes/rodar_teste.sh} & Scripts de automação dos testes de validação e registro de histórico em arquivo de texto. \\
+\addlinespace[4pt]
+\path{naive-bayes/src/main/scala/RunnerBenchmark.scala} & Automação da bateria de testes de escalabilidade (\texttt{10k} a \texttt{150k}), aquecimento da JVM e gravação dos CSVs de tempos. \\
+\addlinespace[4pt]
+\path{naive-bayes/scripts/gerar_graficos.py} & Script Python para geração automatizada dos gráficos de escalabilidade a partir dos CSVs. \\
+\bottomrule
+\end{tabularx}
+\caption{Registro dos arquivos auxiliares em que houve apoio de Inteligência Artificial (Dupla 1).}
+\label{tab:uso_ia}
+\end{table}
+
+\noindent\textit{[Espaço reservado para a Dupla 2 declarar se houve uso de IA em seus arquivos auxiliares de I/O, setup ou scripts de teste.]}
+
+% ============================================================================
+\newpage
+\renewcommand{\refname}{REFERÊNCIAS BIBLIOGRÁFICAS}
+\begin{thebibliography}{9}
+\vskip1cm
+
+\bibitem{chu2006}
+CHU, C.-T.; KIM, S. K.; LIN, Y.-A.; YU, Y.; BRADSKI, G.; NG, A. Y.; OLUKOTUN, K.
+\textbf{Map-Reduce for Machine Learning on Multicore}.
+In: \textit{Advances in Neural Information Processing Systems (NIPS)}, 2006.
+
+\bibitem{dean2004}
+DEAN, J.; GHEMAWAT, S.
+\textbf{MapReduce: Simplified Data Processing on Large Clusters}.
+In: \textit{USENIX Symposium on Operating Systems Design and Implementation (OSDI)}, p. 137--149, 2004.
+
+\bibitem{karau2015}
+KARAU, H.; KONWINSKI, A.; WENDELL, P.; ZAHARIA, M.
+\textbf{Learning Spark: Lightning-Fast Big Data Analysis}.
+Sebastopol: O'Reilly Media, 2015.
+
+\bibitem{langley1992}
+LANGLEY, P.; IBA, W.; THOMPSON, K.
+\textbf{An Analysis of Bayesian Classifiers}.
+In: \textit{Proceedings of the Tenth National Conference on Artificial Intelligence (AAAI)}, p. 223--228, 1992.
+
+\bibitem{mattson2004}
+MATTSON, T. G.; SANDERS, B. A.; MASSINGILL, B. L.
+\textbf{Patterns for Parallel Programming}.
+Boston: Addison-Wesley, 2004.
+
+\bibitem{meng2016}
+MENG, X.; BRADLEY, J.; YAVUZ, B.; SPARKS, E.; VENKATARAMAN, S.; LIU, D.; FREEMAN, J.; TSAI, D.; AMDE, M.; OWEN, S.; XIN, D.; XIN, R.; FRANKLIN, M. J.; ZADEH, R.; ZAHARIA, M.; TALWALKAR, A.
+\textbf{MLlib: Machine Learning in Apache Spark}.
+\textit{Journal of Machine Learning Research}, v. 17, p. 1--7, 2016.
+
+\bibitem{zaharia2012}
+ZAHARIA, M.; CHOWDHURY, M.; DAS, T.; DAVE, A.; MA, J.; MCCAULEY, M.; FRANKLIN, M. J.; SHENKER, S.; STOICA, I.
+\textbf{Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing}.
+In: \textit{USENIX Symposium on Networked Systems Design and Implementation (NSDI)}, 2012.
+
+\end{thebibliography}
+
+% ============================================================================
+
+\end{document}

@@ -82,23 +82,48 @@ Arquitetura em módulos separados a partir de um contrato congelado (`Contrato.s
 | 9 | 27/11 | Ajustes e conferência | Revisar código-fonte, limpeza de memória (`unpersist`) e verificar se há gargalos ou ruídos de medição. | Reexecutar medições pontuais caso haja divergência nos gráficos e validar a saída final junto à outra dupla. |
 | 10 | 28/11 | Revisão final | Testar compilação (`sbt`) e execução limpa do zero e preencher instruções completas de setup e execução neste README. | Preencher a declaração de uso de IA neste README, validar scripts de reprodução e organizar insumos para o relatório de 30/11. |
 
-## Como compilar e executar (preencher até 28/11)
+## Como compilar e executar
 
-Stack base (conforme `Materiais Referência/AulaSparkDemo.zip`): Scala 2.12.18, Apache Spark 3.5.0 (`spark-sql`) e sbt.
+Stack base (conforme `../docs/Materiais Referência/AulaSparkDemo.zip`): Scala 2.12.18, Apache Spark 3.5.0 (`spark-sql`) e sbt.
 
-Pré-requisitos: JDK 17 e sbt 1.9+ no `PATH` (o sbt baixa Scala e Spark sozinho na primeira compilação). Todos os comandos abaixo são rodados dentro de `naive-bayes/`.
+Pré-requisitos: JDK 17 ou 21 e sbt 1.9+ no `PATH` (o sbt baixa Scala e Spark automaticamente na primeira compilação). Todos os comandos `sbt` abaixo são executados dentro de `naive-bayes/`:
 
-- `build.sbt`: Scala 2.12.18, Spark 3.5.0 (`spark-sql`) e `slf4j-simple`. Também compila os arquivos de `io-e-contrato/` (`Contrato.scala` e `IOUtils.scala`) junto com `src/main/scala/`, sem precisar movê-los.
-- `sbt run` roda numa JVM separada (`fork`), com memória fixa de 2 GB (`-Xms2g -Xmx2g`) e as flags `--add-opens` que o Spark precisa no Java 17.
+- `build.sbt`: Scala 2.12.18, Spark 3.5.0 (`spark-sql`) e `slf4j-simple`. Inclui automaticamente os arquivos compartilhados de `../io-e-contrato/` (`Contrato.scala` e `IOUtils.scala`) na compilação junto com `src/main/scala/`.
+- `sbt run` executa em JVM separada (`fork`), com memória fixa de **2 GB** (`-Xms2g -Xmx2g`), `-Djava.security.manager=allow` e as flags `--add-opens` necessárias ao Spark no Java 17/21.
+- Os datasets compartilhados são lidos de `../Dados/dataset_normal.csv` e `../Dados/dataset_exponencial.csv`.
 
 ```bash
-sbt compile                                 # compila tudo
-sbt "runMain VerificarAmbiente"             # teste de ambiente: sobe o Spark em local[*] e lê 10k linhas de Dados/
-sbt "runMain VerificarAmbiente 4"           # o mesmo, em local[4]
+# Dentro de naive-bayes/
+sbt compile                                 # compila todo o projeto (incluindo ../io-e-contrato/)
+sbt "runMain VerificarAmbiente 4"           # teste rápido de ambiente em local[4] (10k pontos)
+sbt "runMain TestePredict"                  # validação isolada do predict (sequencial vs. paralelo)
+sbt "runMain TesteFit"                      # validação completa (fit + predict nos 2 datasets, 150k pontos)
+./rodar_teste.sh                            # executa teste capturando erros/sucessos em saida/historico_testes.txt
+sbt "runMain RunnerBenchmark 4 5"           # benchmark de escalabilidade: local[4], mediana de 5 repetições (10k a 150k)
 ```
 
-Ainda falta registrar aqui: o número de cores (`local[k]`) e a memória usados nos testes oficiais e o comando dos scripts de escalabilidade.
+### Geração dos gráficos de escalabilidade
 
-## Declaração de uso de IA (preencher até 28/11)
+A partir dos CSVs salvos em `naive-bayes/saida/tempos_*.csv` (`tempos_naive_bayes_normal.csv`, `tempos_naive_bayes_exponencial.csv` e, após a integração, os CSVs da Regressão Logística no mesmo formato):
 
-Conforme a Seção 5.1 das instruções da disciplina, o uso de IA não é permitido na lógica paralela do algoritmo, apenas para leitura/escrita inicial de arquivos, setup de ambiente/Docker e scripts de testes e gráficos. Ao final do dia 28/11, registrar aqui se foi utilizada e em quais arquivos.
+```bash
+python3 scripts/gerar_graficos.py           # salva os PNGs em saida/graficos/
+```
+
+O script utiliza `matplotlib` quando disponível e recorre automaticamente ao `pycairo` nativo como fallback.
+
+## Declaração de uso de IA
+
+Conforme a Seção 5.1 das instruções da disciplina (`../docs/Instruções Trabalho/requisitos_completo.pdf`), **nenhuma** ferramenta de IA foi utilizada na implementação da lógica paralela ou sequencial do algoritmo Naive Bayes (`NaiveBayesFit.scala`, `NaiveBayesPredict.scala` e `NaiveBayes.scala`).
+
+O apoio de IA restringiu-se exclusivamente aos arquivos auxiliares permitidos (leitura/escrita inicial, setup de ambiente, scripts de testes/benchmark e geração de gráficos), detalhados na tabela abaixo e em `../io-e-contrato/DECLARACAO_USO_IA.md`:
+
+| Arquivo(s) | Finalidade do uso de IA |
+| :--- | :--- |
+| `naive-bayes/build.sbt` e `naive-bayes/project/build.properties` | Setup do ambiente `sbt`, versões Scala/Spark e flags da JVM para Java 17/21. |
+| `io-e-contrato/Contrato.scala` | Estruturação inicial das `case class` e da interface genérica `Classificador[M]`. |
+| `io-e-contrato/IOUtils.scala` | Funções auxiliares de leitura inicial dos CSVs, divisão treino/teste e escrita das predições em CSV. |
+| `naive-bayes/src/main/scala/VerificarAmbiente.scala` | Script de verificação inicial da `SparkSession` e leitura dos CSVs. |
+| `naive-bayes/src/main/scala/NaiveBayesTestPredict.scala`, `NaiveBayesTestFit.scala` e `naive-bayes/rodar_teste.sh` | Scripts de automação dos testes de validação e registro de histórico em `saida/historico_testes.txt`. |
+| `naive-bayes/src/main/scala/RunnerBenchmark.scala` | Automação da bateria de testes de escalabilidade (`10k` a `150k`), aquecimento da JVM e gravação dos CSVs de tempos. |
+| `naive-bayes/scripts/gerar_graficos.py` | Script Python para geração automatizada dos gráficos de escalabilidade a partir dos CSVs. |
