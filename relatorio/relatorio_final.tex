@@ -11,8 +11,7 @@
 \usepackage{gensymb}
 \usepackage{textcomp}
 \usepackage[font=footnotesize, justification=justified]{caption}
-\usepackage[font=scriptsize]{subcaption}
-\usepackage{listingsutf8}
+\usepackage[font=footnotesize]{subcaption}
 \usepackage{multirow}
 \usepackage{makecell}
 \usepackage{ragged2e}
@@ -23,21 +22,12 @@
 \usepackage{lmodern}
 \usepackage{booktabs}
 \usepackage{bm}
-\usepackage{algorithm}
-\usepackage{algpseudocode}
-\usepackage{amsthm,thmtools}
-\usepackage{scalerel}
-\usepackage{mdframed}
-\usepackage{multicol}
-\usepackage{listings}
-\usepackage{enumitem}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[brazil]{babel}
 \usepackage{setspace}
 \usepackage{titlesec}
 \usepackage{hyperref}
-
 
 \hypersetup{
     colorlinks=true,
@@ -65,56 +55,8 @@
 \setlength{\headsep}{2.5cm}
 \fancyheadoffset{0pt}
 
-\lstdefinelanguage{Scala}{
-	morekeywords={abstract,case,catch,class,def,do,else,extends,false,final,finally,for,forSome,if,implicit,import,lazy,match,new,null,object,override,package,private,protected,return,sealed,super,this,throw,trait,true,try,type,val,var,while,with,yield},
-	otherkeywords={=>,<-,<\%,<:,>:,\#,@},
-	sensitive=true,
-	morecomment=[l]{//},
-	morecomment=[n]{/*}{*/},
-	morestring=[b]",
-	morestring=[b]',
-	morestring=[b]"""
-}
-
-\renewcommand{\lstlistingname}{Código}
-
-\lstset {
-	language=Scala,
-	basicstyle=\fontfamily{cmtt}\selectfont\footnotesize\linespread{1.02}\selectfont,
-	keywordstyle=\bfseries,
-	commentstyle=\itshape\color{gray!75!black},
-	backgroundcolor=\color{gray!8},
-	showspaces=false,
-	showstringspaces=false,
-	showtabs=false,
-	keepspaces=true,
-	frame=single,
-	rulecolor=\color{black!40},
-	numbers=left,
-	numberstyle=\tiny\color{gray},
-	numbersep=8pt,
-	xleftmargin=12pt,
-	tabsize=2,
-	captionpos=t,
-	breaklines=true,
-	breakatwhitespace=false,
-	upquote=true,
-	inputencoding=utf8,
-	extendedchars=true,
-	columns=fullflexible,
-        literate=
-        {á}{{\'a}}1 {à}{{\`a}}1 {ã}{{\~a}}1 {â}{{\^a}}1
-        {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1
-        {ó}{{\'o}}1 {õ}{{\~o}}1 {ô}{{\^o}}1
-        {ú}{{\'u}}1 {ü}{{\"u}}1 {ç}{{\c{c}}}1
-        {Á}{{\'A}}1 {À}{{\`A}}1 {Ã}{{\~A}}1 {Â}{{\^A}}1
-        {É}{{\'E}}1 {Ê}{{\^E}}1 {Í}{{\'I}}1
-        {Ó}{{\'O}}1 {Õ}{{\~O}}1 {Ô}{{\^O}}1
-        {Ú}{{\'U}}1 {Ü}{{\"U}}1 {Ç}{{\c{C}}}1
-}
-
 \setstretch{1.2}
-\setlength{\emergencystretch}{3em}
+\setlength{\emergencystretch}{4em}
 \titleformat{\section}{\normalfont\bfseries\uppercase}{\thesection.}{1em}{}
 \titleformat{\subsection}{\normalfont\bfseries}{\thesubsection}{1em}{}
 \titleformat{\subsubsection}{\normalfont\bfseries}{\thesubsubsection}{1em}{}
@@ -123,108 +65,54 @@
 
 \begin{center}
     \Large\textbf{Relatório Final: Projeto Prático de Processamento Paralelo e Distribuído}\\[0.4em]
-    \normalsize\textbf{Integrantes:} Alexandre da Silva Marchioli, Guilherme Costanzi,\\ Mateus Panunci Gonçalves e  Rafael Figueiredo Cobo 
+    \normalsize\textbf{Integrantes:} Alexandre da Silva Marchioli, Guilherme Costanzi,\\
+    Mateus Panunci Gonçalves e Rafael Figueiredo Cobo
 \end{center}
 
 % ============================================================================
 \section{Introdução}
 
-Com o crescimento contínuo do volume de dados produzidos em aplicações científicas e industriais, algoritmos tradicionais de aprendizado de máquina executados de forma sequencial passam a encontrar limitações de tempo de processamento e de memória. Dentro desse contexto, modelos de programação paralela e distribuída tornam-se uma alternativa para executar o treinamento e a predição sobre bases maiores, distribuindo o trabalho entre múltiplos núcleos de processamento ou nós de um \textit{cluster} \cite{chu2006,meng2016}.
+Com o crescimento contínuo do volume de dados em aplicações científicas e industriais, algoritmos tradicionais de aprendizado de máquina executados de forma sequencial passam a encontrar limitações de tempo de processamento e de memória. Dentro desse contexto, modelos de programação paralela e distribuída tornam-se uma alternativa para executar o treinamento e a predição sobre bases maiores, distribuindo o trabalho entre múltiplos núcleos ou nós de um \textit{cluster} \cite{chu2006,meng2016}.
 
-Neste trabalho, escolheu-se a tarefa de classificação supervisionada binária. Dado um conjunto de amostras rotuladas $\mathcal{D} = \{(\mathbf{x}^{(1)}, y^{(1)}), \dots, (\mathbf{x}^{(N)}, y^{(N)})\}$, em que cada vetor $\mathbf{x}^{(n)} \in \mathbb{R}^{d}$ representa $d$ atributos numéricos contínuos e $y^{(n)} \in \{0, 1\}$ indica a classe correspondente, o objetivo consiste em estimar um modelo a partir de um conjunto de treinamento e utilizá-lo para prever os rótulos de um conjunto de teste.
+Neste trabalho, escolheu-se a tarefa de classificação supervisionada binária sobre amostras rotuladas $\mathcal{D} = \{(\mathbf{x}^{(1)}, y^{(1)}), \dots, (\mathbf{x}^{(N)}, y^{(N)})\}$, em que $\mathbf{x}^{(n)} \in \mathbb{R}^{d}$ representa $d$ atributos numéricos contínuos e $y^{(n)} \in \{0, 1\}$ indica a classe correspondente. Para comparar a escalabilidade de abordagens com estruturas de execução diferentes, foram implementados dois algoritmos clássicos: o Naive Bayes Gaussiano, cujo treinamento ocorre em uma única passagem sobre os dados por meio de somas suficientes por classe \cite{chu2006}, e a Regressão Logística, cujo treinamento depende de otimização iterativa com atualizações sucessivas de parâmetros \cite{chu2006,meng2016}.
 
-Para o estudo comparativo de escalabilidade e eficiência computacional, foram selecionados dois algoritmos clássicos com formas de execução diferentes: o Naive Bayes Gaussiano e a Regressão Logística. O Naive Bayes é um classificador probabilístico generativo cujo treinamento pode ser realizado em uma única passagem sobre os dados, a partir do acúmulo de somas suficientes por classe \cite{chu2006}. Já a Regressão Logística é um modelo discriminativo cujo treinamento depende de otimização iterativa sobre os dados, exigindo diversas atualizações de parâmetros até a convergência ou até um número fixo de iterações \cite{chu2006,meng2016}. Essa diferença estrutural permite observar, sob a mesma interface de programação e sob os mesmos dados, como algoritmos de passagem única e algoritmos iterativos respondem ao aumento gradual do número de registros.
-
-Este trabalho está organizado da seguinte forma. Inicia-se, na Seção 2, apresentando a interface comum adotada pelo grupo, os fundamentos teóricos e as decisões de paralelização de cada algoritmo. Na sequência, na Seção 3, descrevem-se os dois conjuntos de dados sintéticos utilizados, a linguagem adotada e a configuração do ambiente experimental. Na Seção 4, apresentam-se os gráficos obtidos e a análise de escalabilidade dos dois algoritmos. Por fim, na Seção 5, são apresentadas as conclusões do trabalho, seguidas pela declaração de uso de Inteligência Artificial.
+Este trabalho está organizado da seguinte forma. Na Seção 2, apresentam-se a interface compartilhada, a formulação adotada e as decisões de paralelização de cada algoritmo. Na Seção 3, descrevem-se os conjuntos de dados sintéticos, a linguagem e o ambiente experimental. Na Seção 4, apresentam-se os gráficos e a análise de escalabilidade. Por fim, na Seção 5, são apresentadas as conclusões, seguidas pela declaração de uso de Inteligência Artificial e pelas referências bibliográficas.
 
 % ============================================================================
-% ============================================================================
-
 \section{Algoritmos Implementados}
 
-
-% ============================================================================
-% ============================================================================
-
-
-
-Para que os dois algoritmos fossem comparados nas mesmas condições, definiu-se um contrato comum em Scala (\texttt{Contrato.scala}) compartilhado pelas duas duplas. As amostras são representadas pela estrutura imutável \texttt{Ponto}, que armazena o vetor de atributos (\texttt{Array[Double]}) e o rótulo (\texttt{Int}), sendo serializável para uso em \textit{Resilient Distributed Datasets} (RDDs) do Apache Spark \cite{zaharia2012}. A interface de execução é padronizada pela \texttt{trait Classificador[M]}, parametrizada pelo tipo do modelo treinado \texttt{M}, que define dois métodos obrigatórios: \texttt{fit}, recebendo o \texttt{SparkContext} e o \texttt{RDD[Ponto]} de treino e retornando o modelo \texttt{M}, e \texttt{predict}, recebendo o \texttt{SparkContext}, o \texttt{RDD[Ponto]} de teste e o modelo \texttt{M}, retornando um \texttt{RDD[Int]} com as classes preditas. Dessa forma, ambos os algoritmos recebem o mesmo tipo de entrada, produzem o mesmo formato de saída (\texttt{label\_real,label\_predito}) e podem ser avaliados pelo mesmo procedimento de medição de tempo. Os códigos-fonte completos da interface compartilhada e dos dois classificadores são apresentados nos Apêndices \ref{ap:contrato}, \ref{ap:nb} e \ref{ap:rl}.
+Para que os dois algoritmos fossem comparados nas mesmas condições, definiu-se um contrato comum em Scala (\texttt{Contrato.scala}) compartilhado pelas duas duplas. As amostras são representadas pela estrutura imutável e serializável \texttt{Ponto(features, label)} para uso em \textit{Resilient Distributed Datasets} (RDDs) do Apache Spark \cite{zaharia2012}. A interface de execução é padronizada pela \texttt{trait Classificador[M]}, definindo os métodos \texttt{fit(sc, treino)}, que retorna o modelo treinado \texttt{M}, e \texttt{predict(sc, dados, modelo)}, que retorna um \texttt{RDD[Int]} com as classes preditas. Dessa forma, ambos os algoritmos recebem a mesma entrada, produzem o mesmo formato de saída (\texttt{label\_real,label\_predito}) e utilizam o mesmo programa de medição de tempo.
 
 % ============================================================================
 \subsection{Algoritmo 1: Naive Bayes Gaussiano}
 
-O classificador Naive Bayes fundamenta-se no Teorema de Bayes para estimar a probabilidade a posteriori de uma classe $c \in \mathcal{C}$ dado um vetor de atributos $\mathbf{x} = (x_1, x_2, \dots, x_d)$ \cite{langley1992}:
+O classificador Naive Bayes Gaussiano assume independência condicional entre os atributos contínuos dada a classe e modela cada atributo $x_i$ na classe $c \in \mathcal{C}$ por uma distribuição normal de média $\mu_{c,i}$ e variância $\sigma_{c,i}^2$ \cite{langley1992}. Na implementação, utiliza-se a forma logarítmica da regra de máximo a posteriori com constante de suavização $\epsilon = 10^{-9}$, evitando \textit{underflow} numérico e divisões por zero:
 
 \begin{equation}
-P(C = c \mid \mathbf{x}) = \frac{P(C = c)\, P(\mathbf{x} \mid C = c)}{P(\mathbf{x})},
-\label{eq:bayes}
-\end{equation}
-
-\noindent em que $P(C = c)$ representa a probabilidade a priori (\textit{prior}) da classe $c$, $P(\mathbf{x} \mid C = c)$ representa a verossimilhança de observar $\mathbf{x}$ condicionada à classe $c$ e $P(\mathbf{x})$ é a evidência. Como o denominador $P(\mathbf{x})$ é positivo e independe da classe $c$ avaliada, ele pode ser omitido na regra de decisão por máximo a posteriori. Assumindo a hipótese de independência condicional entre os atributos dada a classe, isto é, $P(\mathbf{x} \mid C = c) = \prod_{i=1}^{d} P(x_i \mid C = c)$, a classe predita $\hat{y}$ é obtida por:
-
-\begin{equation}
-\hat{y} = \arg\max_{c \in \mathcal{C}} \left[ P(C = c) \prod_{i=1}^{d} P(x_i \mid C = c) \right].
-\label{eq:nb_regra}
-\end{equation}
-
-Como os atributos dos conjuntos de dados utilizados são contínuos, adota-se o modelo Gaussiano, assumindo que cada atributo $x_i$ dentro da classe $c$ segue uma distribuição normal com média $\mu_{c,i}$ e variância $\sigma_{c,i}^2$:
-
-\begin{equation}
-P(x_i \mid C = c) = \frac{1}{\sqrt{2\pi\sigma_{c,i}^2}} \exp\left( - \frac{(x_i - \mu_{c,i})^2}{2\sigma_{c,i}^2} \right).
-\label{eq:gaussiana}
-\end{equation}
-
-Na implementação computacional, o produto sucessivo de densidades pequenas pode levar ao problema de \textit{underflow} numérico em ponto flutuante. Para evitar esse efeito, aplica-se o logaritmo natural à Eq. (\ref{eq:nb_regra}). Como o logaritmo é uma função crescente, o argumento que maximiza a expressão permanece o mesmo e o produto transforma-se em soma. Além disso, soma-se uma constante de suavização $\epsilon = 10^{-9}$ à probabilidade a priori e à variância, evitando divisões por zero ou o cálculo de $\ln(0)$ caso algum atributo apresente variância nula. Obtém-se, assim, a função de pontuação utilizada na predição:
-
-\begin{equation}
-\text{score}(c \mid \mathbf{x}) = \ln\big(P(C = c) + \epsilon\big) + \sum_{i=1}^{d} \left[ -\frac{1}{2}\ln\big(2\pi(\sigma_{c,i}^2 + \epsilon)\big) - \frac{(x_i - \mu_{c,i})^2}{2(\sigma_{c,i}^2 + \epsilon)} \right].
+\hat{y} = \arg\max_{c \in \mathcal{C}} \left\{ \ln\big(P(C = c) + \epsilon\big) + \sum_{i=1}^{d} \left[ -\frac{1}{2}\ln\big(2\pi(\sigma_{c,i}^2 + \epsilon)\big) - \frac{(x_i - \mu_{c,i})^2}{2(\sigma_{c,i}^2 + \epsilon)} \right] \right\}.
 \label{eq:log_score}
 \end{equation}
 
-%Para ilustrar o funcionamento da Eq. (\ref{eq:log_score}), considere um modelo com duas classes equiprováveis ($P(C=0) = P(C=1) = 0{,}5$), médias $\mu_0 = -1{,}5$ e $\mu_1 = 1{,}5$ e variância $\sigma^2 = 1{,}44$ em cada atributo. Para o ponto $\mathbf{x} = (1{,}2,\; 0{,}8,\; -0{,}3,\; 1{,}5)$, mesmo que o terceiro atributo ($-0{,}3$) esteja ligeiramente mais próximo da média da classe $0$, a soma das contribuições dos quatro atributos resulta em $\text{score}(0 \mid \mathbf{x}) = -13{,}09$ e $\text{score}(1 \mid \mathbf{x}) = -6{,}42$. Como $-6{,}42 > -13{,}09$, o classificador atribui o ponto à classe $1$.
+A paralelização apoia-se na decomposição de dados \cite{mattson2004} em RDDs, dividindo os registros entre as partições gerenciadas pelos núcleos do Spark, conforme detalhado a seguir.
 
-A paralelização do Naive Bayes foi construída sobre a decomposição de dados \cite{mattson2004} em RDDs, dividindo os registros entre as partições gerenciadas pelos núcleos do ambiente Spark. Nas subseções seguintes, detalham-se as decisões adotadas para o treinamento, para a predição e para a validação do algoritmo.
-
-% ============================================================================
 \subsubsection{Treinamento em passagem única (\textit{Summation Form})}
 
-A definição direta da variância exige duas passagens pelos dados, uma para o cálculo da média e outra para o acúmulo dos desvios quadráticos. Para evitar duas leituras distribuídas do RDD, utilizou-se no módulo \texttt{NaiveBayesFit.scala} a formulação em \textit{Summation Form} \cite{chu2006} baseada na identidade $\text{Var}(X) = \mathbb{E}[X^2] - (\mathbb{E}[X])^2$, mantendo para cada classe a estrutura imutável \texttt{Somas(contagem, soma, somaQuadrados)}. Com isso, para cada classe $c$ e atributo $i$, estimam-se a média $\mu_{c,i} = S_{c,i} / N_c$ e a variância $\sigma_{c,i}^2 = \max(0,\; Q_{c,i}/N_c - \mu_{c,i}^2)$, em que o limitador inferior em zero evita variâncias levemente negativas decorrentes de arredondamento numérico.
+Para evitar duas passagens pelo RDD no cálculo da variância, utilizou-se em \texttt{NaiveBayesFit.scala} a formulação em \textit{Summation Form} \cite{chu2006}, mantendo por classe a estrutura imutável \texttt{Somas(contagem, soma, somaQuadrados)}, a partir da qual se estimam $\mu_{c,i} = S_{c,i} / N_c$ e $\sigma_{c,i}^2 = \max(0,\; Q_{c,i}/N_c - \mu_{c,i}^2)$. Como a soma de \texttt{Somas} é associativa e comutativa, cada partição mapeia os pontos para \texttt{(label, Somas)} via \texttt{map} e agrega com \texttt{reduceByKey} \cite{dean2004,karau2015}, realizando redução local (\textit{combiner}) antes do \textit{shuffle}. Por fim, \texttt{collectAsMap} reúne os resumos reduzidos no \textit{Driver}, onde \texttt{ModeloNB} é montado.
 
-Como a soma componente a componente de dois objetos \texttt{Somas} é associativa e comutativa, cada partição mapeia seus pontos para pares \texttt{(label, Somas)} por meio da transformação \texttt{map} e realiza a agregação com \texttt{reduceByKey}, seguindo o modelo de redução por chave \cite{dean2004,karau2015}. A escolha de \texttt{reduceByKey} em lugar de \texttt{groupByKey} deve-se ao fato de o primeiro executar uma redução local (\textit{combiner}) dentro de cada partição antes da etapa de \textit{shuffle} \cite{karau2015}. Assim, em vez de transferir dezenas de milhares de registros individuais pela rede ou entre partições, cada partição envia apenas um resumo \texttt{Somas} por classe. Por fim, a ação \texttt{collectAsMap} traz esses resumos reduzidos ao \textit{Driver}, onde o objeto imutável \texttt{ModeloNB} é montado com as classes ordenadas.
-
-% ============================================================================
 \subsubsection{Predição sem \textit{shuffle} via \textit{Broadcast}}
 
-O modelo treinado \texttt{ModeloNB} contém apenas as probabilidades a priori, as médias e as variâncias por classe, ocupando poucas centenas de bytes em memória. Por se tratar de uma estrutura pequena, o módulo \texttt{NaiveBayesPredict.scala} envia o modelo aos executores por meio de \texttt{sc.broadcast(modelo)}, prática recomendada no Spark para distribuir dados somente de leitura e evitar sua serialização repetida a cada tarefa \cite{karau2015,meng2016}.
+{\sloppy
+Como \texttt{ModeloNB} ocupa poucas centenas de bytes, o módulo \texttt{NaiveBayesPredict.scala} envia o modelo aos executores por meio de \texttt{sc.broadcast(modelo)}, evitando sua serialização repetida a cada tarefa \cite{karau2015,meng2016}. A classificação utiliza a transformação estreita \texttt{mapPartitions} \cite{zaharia2012,karau2015}, obtendo o valor do \textit{broadcast} uma vez por partição e aplicando \texttt{preverInstancia} a cada ponto, sem \textit{shuffle} e preservando a ordem das amostras.
+\par}
 
-A classificação das instâncias de teste emprega a transformação estreita \texttt{mapPartitions} \cite{zaharia2012,karau2015}, na qual o valor do \textit{broadcast} é obtido uma única vez por partição e aplicado a cada ponto por meio da função \texttt{preverInstancia}. Essa organização dispensa a etapa de \textit{shuffle} durante a predição e preserva a ordem dos resultados em relação aos dados de entrada.
-
-% ============================================================================
 \subsubsection{Validação contra referência sequencial}
 
-Para verificar a correção matemática da implementação paralela, desenvolveram-se versões sequenciais de treino (\texttt{fitSequencial}) e de predição (\texttt{predictSequencial}) sobre coleções padrão de Scala. Em testes realizados sobre 150.000 amostras (120.000 de treino e 30.000 de teste), não se observou nenhuma divergência nas predições entre as versões sequencial e paralela nos dois conjuntos de dados. A maior diferença numérica encontrada entre os parâmetros treinados foi da ordem de $10^{-14}$ no conjunto normal e $10^{-13}$ no exponencial em \texttt{local[*]} (12 partições), reduzindo-se a $0{,}0$ em \texttt{local[1]}, o que era esperado devido às pequenas diferenças de arredondamento da aritmética de ponto flutuante (IEEE 754) quando as somas são feitas em ordens diferentes.
+Desenvolveram-se versões sequenciais (\texttt{fitSequencial} e \texttt{predictSequencial}) em Scala para verificação matemática. Em testes sobre 150.000 amostras (120.000 de treino e 30.000 de teste), não houve divergências nas predições nos dois conjuntos de dados (acurácia de $99{,}34\%$ no Dataset Normal e $88{,}50\%$ no Exponencial). A maior diferença entre parâmetros foi da ordem de $10^{-14}$ no Normal e $10^{-13}$ no Exponencial em \texttt{local[*]} (12 partições), reduzindo-se a $0{,}0$ em \texttt{local[1]}, devido ao arredondamento IEEE 754 na soma em ordens diferentes.
 
+% ============================================================================
 \subsection{Algoritmo 2: Regressão Logística}
 
-A Regressão Logística é um modelo discriminativo para classificação binária que estima diretamente a probabilidade condicional de uma instância $\mathbf{x} = (x_1, x_2, \dots, x_d)$ pertencer à classe positiva ($y = 1$). Para isso, aplica-se a função sigmoide (ou logística) sobre uma combinação linear dos atributos parametrizada por um vetor de pesos $\mathbf{w} = (w_1, \dots, w_d)$ e por um termo de intercepto $b$:
-
-\begin{equation}
-\hat{p}(\mathbf{x}) = P(Y = 1 \mid \mathbf{x}) = \sigma(\mathbf{w} \cdot \mathbf{x} + b) = \frac{1}{1 + e^{-(\mathbf{w} \cdot \mathbf{x} + b)}}.
-\label{eq:rl_sigmoide}
-\end{equation}
-
-\noindent A função sigmoide mapeia qualquer valor real $z = \mathbf{w} \cdot \mathbf{x} + b$ para o intervalo aberto $(0, 1)$, permitindo interpretar a saída como probabilidade. A regra de decisão binária adotada atribui o rótulo $\hat{y} = 1$ quando $\hat{p}(\mathbf{x}) \ge 0{,}5$ (equivalente a $z \ge 0$) e $\hat{y} = 0$ caso contrário.
-
-Na implementação computacional (\texttt{FuncoesRL.scala}), valores muito negativos de $z$ podem causar \textit{overflow} ao avaliar $e^{-z}$ em ponto flutuante. Para evitar esse problema, a função \texttt{sigmoide} trata separadamente o sinal do argumento: para $z \ge 0$, calcula-se $1 / (1 + e^{-z})$; para $z < 0$, utiliza-se a forma equivalente $e^z / (1 + e^z)$, evitando valores muito grandes no expoente.
-
-O ajuste dos parâmetros $(\mathbf{w}, b)$ sobre $N$ amostras de treinamento busca minimizar a função de perda por entropia cruzada binária (\textit{log-loss}):
-
-\begin{equation}
-\mathcal{L}(\mathbf{w}, b) = -\frac{1}{N} \sum_{n=1}^{N} \left[ y^{(n)} \ln \hat{p}(\mathbf{x}^{(n)}) + \big(1 - y^{(n)}\big) \ln \big(1 - \hat{p}(\mathbf{x}^{(n)})\big) \right].
-\label{eq:rl_loss}
-\end{equation}
-
-Como a Eq. (\ref{eq:rl_loss}) é convexa, mas não possui solução analítica fechada, adota-se o método iterativo de Descida do Gradiente em Lote (\textit{Batch Gradient Descent}). Partindo de um modelo inicial zerado ($\mathbf{w}^{(0)} = \mathbf{0}$ e $b^{(0)} = 0$), executa-se um número fixo de $T = 100$ iterações com taxa de aprendizado constante $\eta = 0{,}1$, atualizando os parâmetros segundo o gradiente médio sobre todo o conjunto de treinamento:
+A Regressão Logística estima a probabilidade da classe positiva via função sigmoide $\hat{p}(\mathbf{x}) = \sigma(\mathbf{w} \cdot \mathbf{x} + b) = (1 + e^{-(\mathbf{w} \cdot \mathbf{x} + b)})^{-1}$, atribuindo $\hat{y} = 1$ quando $\hat{p}(\mathbf{x}) \ge 0{,}5$ e $\hat{y} = 0$ caso contrário. Em \texttt{FuncoesRL.scala}, para evitar \textit{overflow} quando $z < 0$, adota-se a forma equivalente $e^{z}/(1 + e^{z})$. Os parâmetros $(\mathbf{w}, b)$ são ajustados minimizando a entropia cruzada binária por Descida do Gradiente em Lote (\textit{Batch Gradient Descent}), partindo de zeros ($\mathbf{w}^{(0)} = \mathbf{0}$, $b^{(0)} = 0$) com $T = 100$ iterações e taxa de aprendizado fixa $\eta = 0{,}1$:
 
 \begin{equation}
 w_i^{(t+1)} = w_i^{(t)} - \frac{\eta}{N} \sum_{n=1}^{N} \big(\hat{p}(\mathbf{x}^{(n)}) - y^{(n)}\big)\, x_i^{(n)}, \qquad
@@ -232,64 +120,41 @@ b^{(t+1)} = b^{(t)} - \frac{\eta}{N} \sum_{n=1}^{N} \big(\hat{p}(\mathbf{x}^{(n)
 \label{eq:rl_update}
 \end{equation}
 
-%Para ilustrar o funcionamento da Eq. (\ref{eq:rl_sigmoide}), considere os parâmetros aproximados obtidos no treinamento sobre o Dataset Normal ($w_i \approx 0{,}78$ para os quatro atributos e $b \approx 0{,}0017$) aplicados ao mesmo ponto $\mathbf{x} = (1{,}2,\; 0{,}8,\; -0{,}3,\; 1{,}5)$ do exemplo anterior. A combinação linear resulta em $z = 0{,}78 \cdot (1{,}2 + 0{,}8 - 0{,}3 + 1{,}5) + 0{,}0017 \approx 2{,}50$, produzindo $\hat{p}(\mathbf{x}) = \sigma(2{,}50) \approx 0{,}924$. Como $0{,}924 \ge 0{,}5$, o classificador atribui o ponto à classe $1$.
+{\sloppy
+A adequação ao contrato ocorre em \texttt{RegressaoLogistica.scala}, que implementa \texttt{Classificador[ModeloRL]} sobre a estrutura imutável \texttt{ModeloRL(pesos, intercepto)} utilizando decomposição de dados \cite{mattson2004} em RDDs.
+\par}
 
-A adequação ao contrato comum do grupo é realizada em \texttt{RegressaoLogistica.scala}, que implementa \texttt{Classificador[ModeloRL]} utilizando a estrutura imutável e serializável \texttt{ModeloRL(pesos, intercepto)} definida em \texttt{Contrato.scala}. A paralelização apoia-se na decomposição de dados \cite{mattson2004} sobre RDDs, detalhada nas subseções a seguir.
-
-% ============================================================================
 \subsubsection{Treinamento iterativo com Descida do Gradiente em Lote}
 
-Embora o treinamento da Regressão Logística exija diversas iterações, o cálculo do gradiente em cada passo da Eq. (\ref{eq:rl_update}) pode ser escrito na forma de somatório (\textit{Summation Form}) \cite{chu2006}, pois consiste na soma associativa e comutativa das contribuições individuais $(\hat{p}^{(n)} - y^{(n)})\,\mathbf{x}^{(n)}$ de todas as amostras. Essa propriedade permite distribuir o cálculo do gradiente entre as partições do RDD sem alterar o resultado matemático da otimização.
+Embora exija diversas iterações, o cálculo do gradiente em cada passo da Eq. (\ref{eq:rl_update}) segue a forma de somatório (\textit{Summation Form}) \cite{chu2006}, permitindo distribuir a soma entre as partições sem alterar o resultado. Em \texttt{RegressaoLogisticaFit.scala}, o método \texttt{fitParalelo} mantém o modelo no \textit{Driver} e executa 100 iterações síncronas: em cada passo, envia o modelo via \texttt{sc.broadcast(modelo)} \cite{karau2015,meng2016}, acumula localmente um objeto \texttt{Gradiente(pesos, intercepto)} por partição via \texttt{mapPartitions} (\textit{combiner} local \cite{dean2004,karau2015}), reduz os gradientes no \textit{Driver} com \texttt{reduce(somar)}, libera o \textit{broadcast} com \texttt{unpersist()} e atualiza os parâmetros pela Eq. (\ref{eq:rl_update}), mantendo o RDD de treino fixo em memória \cite{zaharia2012}.
 
-No módulo \texttt{RegressaoLogisticaFit.scala}, o método \texttt{fitParalelo} mantém um único modelo centralizado no \textit{Driver} e executa 100 iterações síncronas. No início de cada iteração, o modelo atual é enviado aos executores por meio de \texttt{sc.broadcast(modelo)}, evitando seu reenvio repetido a cada registro \cite{karau2015,meng2016}. Em seguida, cada partição aplica a transformação \texttt{mapPartitions} chamando \texttt{gradienteDaParticao}, que percorre localmente seus pontos e acumula um único objeto serializável \texttt{Gradiente(pesos, intercepto)}. Esse acúmulo local atua como um \textit{combiner} por partição, reduzindo o volume de dados transferidos na etapa de agregação \cite{dean2004,karau2015}.
-
-Na fase de redução, a ação \texttt{reduce(somar)} combina os gradientes parciais das partições em um único gradiente global no \textit{Driver}, o objeto de \textit{broadcast} é liberado com \texttt{unpersist()} e a função \texttt{atualizar} aplica a Eq. (\ref{eq:rl_update}) para gerar o modelo da iteração seguinte. Durante todo o processo, as partições do \texttt{RDD[Ponto]} de treinamento permanecem em memória nos executores \cite{zaharia2012}; desse modo, apenas o modelo atual e um vetor de gradiente por partição são trocados entre o \textit{Driver} e os executores.
-
-% ============================================================================
 \subsubsection{Predição sem \textit{shuffle} via \textit{Broadcast}}
 
-Assim como no Naive Bayes, o modelo treinado \texttt{ModeloRL} possui tamanho reduzido (quatro pesos e um intercepto em ponto flutuante), ocupando poucas dezenas de bytes. No módulo \texttt{RegressaoLogisticaPredict.scala}, o método \texttt{predictParalelo} envia o modelo aos executores com \texttt{sc.broadcast(modelo)} e executa a transformação estreita \texttt{mapPartitions} sobre o \texttt{RDD[Ponto]} de teste \cite{zaharia2012,karau2015}. Dentro de cada partição, o modelo é recuperado uma única vez e aplicado a cada amostra por meio de \texttt{FuncoesRL.classificar}, dispensando a etapa de \textit{shuffle} e preservando a ordem das predições. De forma análoga, o cálculo paralelo de acurácia (\texttt{calcularAcuraciaParalela}) soma pares locais \texttt{(acertos, total)} em cada partição antes da redução final, liberando o \textit{broadcast} ao término da operação.
+{\sloppy
+Assim como no Naive Bayes, \texttt{ModeloRL} ocupa poucas dezenas de bytes. Em \texttt{RegressaoLogisticaPredict.scala}, o método \texttt{predictParalelo} envia o modelo via \texttt{sc.broadcast(modelo)} e executa \texttt{mapPartitions} sobre o RDD de teste \cite{zaharia2012,karau2015}, classificando cada amostra com \texttt{FuncoesRL.classificar} sem \textit{shuffle} e preservando a ordem dos registros. De forma análoga, \texttt{calcularAcuraciaParalela} agrega pares locais \texttt{(acertos, total)} antes da redução final.
+\par}
 
-% ============================================================================
 \subsubsection{Validação contra referência sequencial}
 
-Para verificar a correção matemática da implementação paralela, desenvolveu-se no módulo \texttt{RegressaoLogisticaSequencial.scala} a versão de referência em uma única \textit{thread} (\texttt{fitSequencial} e \texttt{predictSequencial}), reutilizando as mesmas funções \texttt{gradienteDaParticao}, \texttt{atualizar} e \texttt{FuncoesRL.classificar}. Em testes realizados em \texttt{local[4]} (4 partições) sobre 150.000 amostras (120.000 de treino e 30.000 de teste), não se registrou nenhuma divergência nas predições entre as versões sequencial e paralela nos dois conjuntos de dados. A maior diferença numérica entre os parâmetros treinados foi de $9{,}99 \times 10^{-16}$ no Dataset Normal (acurácia de $99{,}34\%$) e $2{,}22 \times 10^{-16}$ no Dataset Exponencial (acurácia de $88{,}45\%$), diferença compatível com o arredondamento de ponto flutuante (IEEE 754) causado pela ordem das somas entre partições.
+A versão de referência em uma única \textit{thread} (\texttt{RegressaoLogisticaSequencial.scala}) reutiliza \texttt{gradienteDaParticao}, \texttt{atualizar} e \texttt{FuncoesRL.classificar}. Em testes em \texttt{local[4]} sobre 150.000 amostras (120.000 de treino e 30.000 de teste), não houve divergências nas predições nos dois conjuntos, com maior diferença nos parâmetros de $9{,}99 \times 10^{-16}$ no Normal (acurácia de $99{,}34\%$) e $2{,}22 \times 10^{-16}$ no Exponencial (acurácia de $88{,}45\%$), compatível com arredondamento IEEE 754.
 
 % ============================================================================
-% ============================================================================
-
 \section{Setup Experimental}
 
-% ============================================================================
-% ============================================================================
-
-
-% ============================================================================
 \subsection{Datasets Escolhidos}
 
-Para avaliar os algoritmos em cenários estatísticos diferentes, foram gerados dois conjuntos de dados sintéticos em formato CSV, ambos com 150.000 amostras, 4 atributos contínuos (\texttt{f1, f2, f3, f4}), rótulo binário (\texttt{0} ou \texttt{1}) e semente fixa (\texttt{seed = 42}), de modo a permitir a repetição dos testes com os mesmos dados.
+Foram gerados dois conjuntos sintéticos em CSV com 150.000 amostras, 4 atributos contínuos (\texttt{f1, f2, f3, f4}), rótulo binário uniforme (\texttt{0} ou \texttt{1}, mantendo proporção próxima de 50\% em qualquer prefixo) e semente fixa (\texttt{seed = 42}). O Dataset Normal (\texttt{dataset\_normal.csv}) gera atributos independentes segundo distribuições normais com $\sigma = 1{,}2$ ($\sigma^2 = 1{,}44$), $\mu = -1{,}5$ para a classe \texttt{0} e $\mu = 1{,}5$ para a classe \texttt{1}, satisfazendo a premissa de normalidade do Naive Bayes. O Dataset Exponencial (\texttt{dataset\_exponencial.csv}) gera atributos segundo distribuições exponenciais com taxa $\lambda = 1{,}5$ para a classe \texttt{0} (média $\approx 0{,}67$, variância $\approx 0{,}44$) e $\lambda = 0{,}4$ para a classe \texttt{1} (média $2{,}50$, variância $6{,}25$), sendo positivo, assimétrico à direita e com variâncias diferentes entre as classes. Nos testes de escalabilidade, o tamanho varia de 10.000 a 150.000 pontos (incrementos de 10.000, 15 volumes medidos), com divisão fixa de 80\% para treino e 20\% para teste.
 
-O primeiro conjunto, denominado Dataset Normal (\texttt{dataset\_normal.csv}), possui seus quatro atributos gerados de forma independente a partir de distribuições normais com desvio padrão $\sigma = 1{,}2$ (variância $\sigma^2 = 1{,}44$), sendo a média $\mu = -1{,}5$ para a classe \texttt{0} e $\mu = 1{,}5$ para a classe \texttt{1}. Nesse conjunto, os dados são simétricos em torno da média de cada classe e satisfazem a premissa de normalidade do Naive Bayes Gaussiano.
-
-O segundo conjunto, denominado Dataset Exponencial (\texttt{dataset\_exponencial.csv}), tem seus quatro atributos gerados de forma independente a partir de distribuições exponenciais, com parâmetro de taxa $\lambda = 1{,}5$ para a classe \texttt{0} (média aproximada de $0{,}67$ e variância aproximada de $0{,}44$) e $\lambda = 0{,}4$ para a classe \texttt{1} (média igual a $2{,}50$ e variância igual a $6{,}25$). Diferentemente do primeiro conjunto, os valores são positivos, assimétricos à direita e possuem variâncias diferentes entre as classes, não atendendo à hipótese de normalidade do Naive Bayes Gaussiano.
-
-Em ambos os arquivos, a classe de cada linha é sorteada de forma uniforme entre \texttt{0} e \texttt{1}. Desse modo, qualquer prefixo selecionado para os experimentos graduais mantém proporção próxima de 50\% para cada classe. Nos testes de escalabilidade, o tamanho da base varia de \texttt{10.000} até \texttt{150.000} registros, com incrementos regulares de \texttt{10.000} pontos (totalizando 15 pontos medidos por conjunto de dados). Em cada tamanho avaliado, aplica-se a divisão fixa de 80\% dos registros para treinamento e 20\% para teste.
-
-
-% ============================================================================
 \subsection{Linguagem e Configuração do Ambiente}
 
-Os algoritmos foram desenvolvidos em Scala 2.12.18 e Apache Spark 3.5.0 (\texttt{spark-sql}), com compilação e gerenciamento de dependências realizados via \texttt{sbt}. A execução ocorre em modo local (\texttt{local[k]}) em processo JVM separado (\texttt{run / fork := true}), com limite fixo de memória de 2 GB (\texttt{-Xms2g -Xmx2g}).
-
-Para isolar o tempo efetivo dos algoritmos e lidar com a avaliação preguiçosa (\textit{Lazy Evaluation}) do Spark \cite{zaharia2012,karau2015}, o programa de medição (\texttt{RunnerBenchmark.scala}) executa a inicialização da \texttt{SparkSession}, a leitura dos arquivos CSV e o particionamento inicial fora do cronômetro. Antes de cada medição, os RDDs de treino e de teste são materializados nos executores por meio de \texttt{localCheckpoint()} seguido da ação \texttt{count()}, evitando que o tempo de envio dos dados do \textit{Driver} interfira no tempo medido. Durante a medição, cronometram-se separadamente a chamada \texttt{fit} e a chamada \texttt{predict} seguida de \texttt{count()}.
-
+Os algoritmos foram desenvolvidos em Scala 2.12.18 e Apache Spark 3.5.0 (\texttt{spark-sql}), compilados via \texttt{sbt} e executados em modo local (\texttt{local[4]}) em JVM separada (\texttt{run / fork := true}) com memória fixa de 2 GB (\texttt{-Xms2g -Xmx2g}). Para isolar o tempo efetivo frente à avaliação preguiçosa do Spark \cite{zaharia2012,karau2015}, o programa \texttt{RunnerBenchmark.scala} executa a criação da \texttt{SparkSession}, a leitura dos CSVs e a materialização dos RDDs via \texttt{localCheckpoint()} seguido de \texttt{count()} fora do cronômetro, medindo separadamente \texttt{fit} e \texttt{predict} seguido de \texttt{count()}. Antes das medições de cada conjunto, executam-se 30 rodadas de aquecimento sobre 150.000 pontos para estabilizar a compilação JIT da JVM, registrando-se a mediana de 5 repetições por volume. A Tabela \ref{tab:ambiente} resume o ambiente da máquina física única utilizada nos experimentos finais.
 
 \begin{table}[H]
 	\caption{Especificações da máquina física única e do ambiente de execução dos experimentos finais.}
 	\label{tab:ambiente}
 	\centering
 	\footnotesize
-	\renewcommand{\arraystretch}{1.2}
+	\renewcommand{\arraystretch}{1.15}
 	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}X@{}}
 		\toprule
 		\textbf{Parâmetro} & \textbf{Especificação} \\
@@ -298,160 +163,139 @@ Para isolar o tempo efetivo dos algoritmos e lidar com a avaliação preguiçosa
 		Núcleos configurados no Spark & \texttt{local[4]} (4 partições por RDD para ambos os algoritmos) \\
 		Memória RAM do sistema / JVM & 16 GB RAM (15 GiB disponíveis ao sistema) / \texttt{-Xms2g -Xmx2g} (2 GB fixos) \\
 		Sistema Operacional e JDK & Zorin OS 18.2 (Linux) / OpenJDK 21.0.13.1 \\
-		Isolamento de processos & Execução sequencial dos dois benchmarks na mesma máquina física, sem aplicações concorrentes em segundo plano. \\
+		Isolamento de processos & Execução sequencial dos benchmarks na mesma máquina física, sem aplicações concorrentes. \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
 
-
-Antes de iniciar o registro dos tempos de cada conjunto de dados, executam-se 30 rodadas de aquecimento sobre 150.000 pontos para estabilizar a compilação \textit{Just-In-Time} (JIT) da JVM. Observou-se nos testes preliminares que, sem esse aquecimento, as primeiras medições nos menores tamanhos incorporavam tempo adicional ligado à compilação inicial do código. Para cada volume de dados, o tempo registrado corresponde à mediana de 5 repetições consecutivas. A Tabela \ref{tab:ambiente} resume as especificações da máquina física única utilizada na bateria comparativa final com ambos os algoritmos.
-
-
-
 % ============================================================================
 \section{Análise de Escalabilidade}
 
-Os testes de escalabilidade foram executados em sequência na máquina descrita na Tabela \ref{tab:ambiente}, avaliando os dois algoritmos de 10.000 até 150.000 registros (um aumento de 15 vezes no volume de dados), com divisão fixa de 80\% para treinamento e 20\% para teste. As Figuras \ref{fig:esc_normal} e \ref{fig:esc_exponencial} mostram a variação do tempo total de execução (treinamento somado à predição) para o Dataset Normal e para o Dataset Exponencial, respectivamente.
+Os testes de escalabilidade foram executados em sequência na máquina descrita na Tabela \ref{tab:ambiente}, de 10.000 até 150.000 registros (aumento de 15 vezes). A Figura \ref{fig:esc_ambos} mostra a variação do tempo total de execução (treinamento somado à predição) para os dois conjuntos de dados.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.8\textwidth]{../saida/graficos/escalabilidade_normal.png}
-\caption{Comportamento de escalabilidade (Tamanho do Dataset em função do Tempo de Execução Total) para o Dataset Normal.}
-\label{fig:esc_normal}
+\begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{../saida/graficos/escalabilidade_normal.png}
+    \caption{Dataset Normal (Gaussiano).}
+    \label{fig:esc_normal}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{../saida/graficos/escalabilidade_exponencial.png}
+    \caption{Dataset Exponencial.}
+    \label{fig:esc_exponencial}
+\end{subfigure}
+\caption{Comportamento de escalabilidade (Tamanho do Dataset em função do Tempo de Execução Total) para os dois conjuntos de dados.}
+\label{fig:esc_ambos}
 \end{figure}
 
-A partir das Figuras \ref{fig:esc_normal} e \ref{fig:esc_exponencial}, observa-se uma diferença de aproximadamente uma ordem de grandeza entre os tempos totais dos dois classificadores. No Dataset Normal, o tempo total do Naive Bayes passa de $30{,}19\text{ ms}$, em 10.000 pontos, para $42{,}24\text{ ms}$, em 150.000 pontos (aumento de $1{,}40\times$); no mesmo intervalo, a Regressão Logística passa de $442{,}65\text{ ms}$ para $561{,}03\text{ ms}$ (aumento de $1{,}27\times$). No Dataset Exponencial, verifica-se uma tendência semelhante: o Naive Bayes varia de $22{,}91\text{ ms}$ para $37{,}96\text{ ms}$ ($1{,}66\times$) e a Regressão Logística varia de $448{,}63\text{ ms}$ para $577{,}51\text{ ms}$ ($1{,}29\times$). Desse modo, na faixa avaliada, a Regressão Logística utilizou entre $13{,}3$ e $19{,}6$ vezes mais tempo total que o Naive Bayes.
-
+A partir da Figura \ref{fig:esc_ambos}, observa-se uma diferença de aproximadamente uma ordem de grandeza entre os tempos totais dos dois classificadores. No Dataset Normal (Figura \ref{fig:esc_normal}), o Naive Bayes passa de $30{,}19\text{ ms}$, em 10.000 pontos, para $42{,}24\text{ ms}$, em 150.000 pontos ($1{,}40\times$); no mesmo intervalo, a Regressão Logística passa de $442{,}65\text{ ms}$ para $561{,}03\text{ ms}$ ($1{,}27\times$). No Dataset Exponencial (Figura \ref{fig:esc_exponencial}), verifica-se tendência semelhante: o Naive Bayes varia de $22{,}91\text{ ms}$ para $37{,}96\text{ ms}$ ($1{,}66\times$) e a Regressão Logística varia de $448{,}63\text{ ms}$ para $577{,}51\text{ ms}$ ($1{,}29\times$). Desse modo, a Regressão Logística utilizou entre $13{,}3$ e $19{,}6$ vezes mais tempo total que o Naive Bayes. Para compreender a origem dessa diferença, as Figuras \ref{fig:decomp_nb} e \ref{fig:decomp_rl} separam o tempo total em treinamento (\texttt{fit}) e predição (\texttt{predict}).
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.8\textwidth]{../saida/graficos/escalabilidade_exponencial.png}
-\caption{Comportamento de escalabilidade (Tamanho do Dataset em função do Tempo de Execução Total) para o Dataset Exponencial.}
-\label{fig:esc_exponencial}
+\includegraphics[width=0.98\textwidth]{../saida/graficos/decomposicao_fit_predict_naive_bayes.png}
+\caption{Decomposição do tempo de execução entre treinamento (\texttt{fit}) e predição (\texttt{predict}) para o Naive Bayes nos dois conjuntos de dados.}
+\label{fig:decomp_nb}
 \end{figure}
-
-
-\begin{figure}[H]
-	\centering
-	\includegraphics[scale=.25]{../saida/graficos/decomposicao_fit_predict_naive_bayes.png}
-	\caption{Decomposição do tempo de execução entre treinamento (\texttt{fit}) e predição (\texttt{predict}) para o Naive Bayes nos dois conjuntos de dados.}
-	\label{fig:decomp_nb}
-\end{figure}
-
-
-Para compreender melhor a origem dessa diferença e a forma como o tempo cresce com o número de registros, as Figuras \ref{fig:decomp_nb} e \ref{fig:decomp_rl} mostram a separação do tempo total de cada algoritmo entre o treinamento (\texttt{fit}) e a predição (\texttt{predict}) nos dois conjuntos de dados.
-
-
-A partir do registro gráfico das Figuras \ref{fig:decomp_nb} e \ref{fig:decomp_rl}, verifica-se que a diferença entre os dois algoritmos está concentrada na etapa de treinamento. No Naive Bayes, a formulação em \textit{Summation Form} permite estimar os parâmetros em uma única passagem sobre o RDD (\texttt{map}, seguido de \texttt{reduceByKey} e \texttt{collectAsMap}) \cite{chu2006,karau2015}. Com isso, o tempo de \texttt{fit} cresce de $19{,}51\text{ ms}$ para $31{,}72\text{ ms}$ no Dataset Normal e de $13{,}95\text{ ms}$ para $30{,}24\text{ ms}$ no Dataset Exponencial, respondendo por cerca de 61\% a 80\% do tempo total conforme o volume de dados aumenta. Na Regressão Logística, entretanto, o treinamento realiza 100 iterações síncronas de descida do gradiente em lote \cite{chu2006,meng2016}. Cada iteração dispara um novo ciclo de \textit{broadcast}, leitura das partições (\texttt{mapPartitions}) e redução no \textit{Driver} (\texttt{reduce}), resultando em um tempo de \texttt{fit} entre $437{,}42\text{ ms}$ e $555{,}70\text{ ms}$ no Dataset Normal e entre $443{,}59\text{ ms}$ e $571{,}99\text{ ms}$ no Dataset Exponencial. Esse custo iterativo corresponde a cerca de 99\% do tempo total da Regressão Logística em todos os tamanhos testados.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{../saida/graficos/decomposicao_fit_predict_regressao_logistica.png}
+\includegraphics[width=0.98\textwidth]{../saida/graficos/decomposicao_fit_predict_regressao_logistica.png}
 \caption{Decomposição do tempo de execução entre treinamento (\texttt{fit}) e predição (\texttt{predict}) para a Regressão Logística nos dois conjuntos de dados.}
 \label{fig:decomp_rl}
 \end{figure}
 
+A partir das Figuras \ref{fig:decomp_nb} e \ref{fig:decomp_rl}, verifica-se que a diferença concentra-se no treinamento. No Naive Bayes, a formulação em \textit{Summation Form} estima os parâmetros em uma passagem sobre o RDD (\texttt{map}, \texttt{reduceByKey} e \texttt{collectAsMap}) \cite{chu2006,karau2015}, levando o \texttt{fit} de $19{,}51\text{ ms}$ para $31{,}72\text{ ms}$ no Normal e de $13{,}95\text{ ms}$ para $30{,}24\text{ ms}$ no Exponencial (61\% a 80\% do total). Na Regressão Logística, as 100 iterações síncronas disparam 100 ciclos de \textit{broadcast}, \texttt{mapPartitions} e \texttt{reduce} \cite{chu2006,meng2016}, acumulando entre $437{,}42\text{ ms}$ e $555{,}70\text{ ms}$ no Normal e entre $443{,}59\text{ ms}$ e $571{,}99\text{ ms}$ no Exponencial (cerca de 99\% do total). Já a predição, por utilizar \texttt{sc.broadcast} e \texttt{mapPartitions} sem \textit{shuffle} \cite{zaharia2012,karau2015}, mantém tempos baixos e quase constantes de 10.000 a 150.000 pontos: $6{,}94\text{ ms}$ a $10{,}98\text{ ms}$ no Naive Bayes e $4{,}83\text{ ms}$ a $6{,}93\text{ ms}$ na Regressão Logística, reflexo do menor número de operações por amostra na Regressão Logística (produto escalar e sigmoide contra log-densidades Gaussianas por classe).
 
-Na etapa de predição, os dois algoritmos apresentam tempos baixos e quase constantes de 10.000 a 150.000 pontos. Como a predição utiliza \texttt{sc.broadcast} combinado a \texttt{mapPartitions}, sem troca de dados entre partições (\textit{shuffle}) \cite{zaharia2012,karau2015}, o tempo de \texttt{predict} do Naive Bayes permanece entre $8{,}35\text{ ms}$ e $10{,}98\text{ ms}$ no Dataset Normal e entre $6{,}94\text{ ms}$ e $9{,}39\text{ ms}$ no Dataset Exponencial. Na Regressão Logística, os tempos de predição são um pouco menores, variando entre $5{,}05\text{ ms}$ e $6{,}93\text{ ms}$ no Normal e entre $4{,}83\text{ ms}$ e $6{,}00\text{ ms}$ no Exponencial. Essa pequena diferença na predição pode ser explicada pelo número menor de contas por amostra na Regressão Logística, que calcula um produto escalar e uma função sigmoide, ao passo que o Naive Bayes avalia a soma de log-densidades Gaussianas para cada classe.
+Observa-se também que, para um aumento de 15 vezes na base, o tempo total cresceu menos que proporcionalmente ($1{,}27\times$ a $1{,}66\times$). Esse resultado sugere que, nessa faixa com quatro atributos, uma parcela relevante do tempo corresponde ao custo fixo de coordenação do Spark (agendamento de tarefas, sincronização entre estágios, \textit{broadcast} e retorno ao \textit{Driver}) \cite{zaharia2012,karau2015}. Na Regressão Logística, esse custo repete-se 100 vezes no \texttt{fit} (cerca de $4{,}4\text{ ms}$ por iteração já em 10.000 pontos), de modo que o aumento da carga aritmética até 150.000 pontos produz variação relativa menor; pequenas oscilações entre tamanhos vizinhos podem ser atribuídas ao agendamento de \textit{threads} do sistema e à coleta de lixo da JVM. Além disso, a troca da distribuição Normal pela Exponencial não alterou de modo relevante os tempos em 150.000 pontos ($42{,}24\text{ ms}$ contra $37{,}96\text{ ms}$ no Naive Bayes; $561{,}03\text{ ms}$ contra $577{,}51\text{ ms}$ na Regressão Logística), pois as operações por registro permanecem as mesmas; o efeito aparece na acurácia, que cai de $99{,}34\%$ no Normal para $88{,}50\%$ no Naive Bayes e $88{,}45\%$ na Regressão Logística no Exponencial, devido à maior sobreposição entre as classes.
 
-Deve-se observar também que, para um aumento de 15 vezes na quantidade de dados (de 10.000 para 150.000 pontos), o tempo total cresceu menos que proporcionalmente (entre $1{,}27\times$ e $1{,}66\times$). Esse resultado sugere que, nessa faixa de volume com quatro atributos, uma parcela relevante do tempo medido está associada ao custo fixo de coordenação do Spark, como o agendamento das tarefas, a sincronização entre estágios, o gerenciamento do \textit{broadcast} e o retorno dos resultados ao \textit{Driver} \cite{zaharia2012,karau2015}. Na Regressão Logística, esse custo fixo repete-se 100 vezes durante o \texttt{fit} (cerca de $4{,}4\text{ ms}$ por iteração já em 10.000 pontos), de modo que o aumento do trabalho aritmético até 150.000 pontos produz uma variação relativa menor sobre o tempo inicial. Além disso, pequenas oscilações entre tamanhos vizinhos, como a leve queda da Regressão Logística entre 90.000 e 100.000 pontos no Dataset Normal, podem ser atribuídas a variações de agendamento de \textit{threads} do sistema operacional e à atuação da coleta de lixo da JVM nessa escala de tempo.
-
-Comparando ainda os resultados do Dataset Normal com os do Dataset Exponencial, nota-se que a mudança na distribuição dos atributos não alterou de modo relevante o tempo de execução de nenhum dos algoritmos. Em 150.000 pontos, os tempos totais são próximos nos dois conjuntos ($42{,}24\text{ ms}$ e $37{,}96\text{ ms}$ no Naive Bayes; $561{,}03\text{ ms}$ e $577{,}51\text{ ms}$ na Regressão Logística), pois a quantidade de operações por amostra e a comunicação entre partições permanecem as mesmas. A diferença entre as distribuições aparece na acurácia obtida nos testes: ambos os algoritmos alcançam $99{,}34\%$ no Dataset Normal; já no Dataset Exponencial, a acurácia cai para $88{,}50\%$ no Naive Bayes e $88{,}45\%$ na Regressão Logística, o que está relacionado à maior sobreposição entre as duas classes nesse conjunto de dados.
-
-
+Como avaliação complementar, executou-se o mesmo protocolo para as versões sequenciais de referência em Scala puro (1 \textit{thread}, sem Spark), comparando-as com o Spark \texttt{local[4]} nas Figuras \ref{fig:seq_par_nb} e \ref{fig:seq_par_rl}.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{../saida/graficos/comparativo_sequencial_paralelo_naive_bayes.png}
+\includegraphics[width=0.98\textwidth]{../saida/graficos/comparativo_sequencial_paralelo_naive_bayes.png}
 \caption{Comparação do tempo total de execução entre a implementação sequencial (Scala, 1 \textit{thread}) e a paralela (Spark \texttt{local[4]}) para o Naive Bayes.}
 \label{fig:seq_par_nb}
 \end{figure}
 
-Como avaliação complementar, executou-se o mesmo protocolo de medição (30 rodadas de aquecimento e mediana de 5 repetições na mesma máquina física) para as versões sequenciais de referência em Scala puro (uma única \textit{thread}, sem Spark), comparando-as com as execuções paralelas em \texttt{local[4]}. As Figuras \ref{fig:seq_par_nb} e \ref{fig:seq_par_rl} apresentam essa comparação para o Naive Bayes e para a Regressão Logística, respectivamente.
-
-A partir das Figuras \ref{fig:seq_par_nb} e \ref{fig:seq_par_rl}, observa-se a relação entre o custo fixo do ambiente paralelo e a taxa de crescimento com o volume de dados. Em 10.000 pontos, as versões sequenciais são mais rápidas nos dois algoritmos ($2{,}60\text{ ms}$ e $2{,}38\text{ ms}$ no Naive Bayes; $13{,}85\text{ ms}$ e $12{,}42\text{ ms}$ na Regressão Logística), pois operam diretamente na memória principal sem o custo de agendamento de tarefas e coordenação do Spark. Entretanto, à medida que a base cresce até 150.000 registros, o tempo sequencial aumenta de forma acentuada, subindo para $38{,}76\text{ ms}$ ($14{,}9\times$) no Normal e $35{,}85\text{ ms}$ ($15{,}1\times$) no Exponencial para o Naive Bayes, e para $292{,}16\text{ ms}$ ($21{,}1\times$) no Normal e $412{,}41\text{ ms}$ ($33{,}2\times$) no Exponencial para a Regressão Logística.
-
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{../saida/graficos/comparativo_sequencial_paralelo_regressao_logistica.png}
+\includegraphics[width=0.98\textwidth]{../saida/graficos/comparativo_sequencial_paralelo_regressao_logistica.png}
 \caption{Comparação do tempo total de execução entre a implementação sequencial (Scala, 1 \textit{thread}) e a paralela (Spark \texttt{local[4]}) para a Regressão Logística.}
 \label{fig:seq_par_rl}
 \end{figure}
 
-
-
-As curvas paralelas em \texttt{local[4]}, que crescem apenas entre $1{,}27\times$ e $1{,}66\times$ no mesmo intervalo, aproximam-se progressivamente das curvas sequenciais. No Naive Bayes, em 150.000 pontos, o tempo total paralelo já fica próximo do sequencial ($42{,}24\text{ ms}$ contra $38{,}76\text{ ms}$ no Normal; $37{,}96\text{ ms}$ contra $35{,}85\text{ ms}$ no Exponencial), e considerando isoladamente a etapa de treinamento (\texttt{fit}), a versão paralela já supera a sequencial nos dois conjuntos ($31{,}72\text{ ms}$ contra $35{,}76\text{ ms}$ no Normal e $30{,}24\text{ ms}$ contra $33{,}18\text{ ms}$ no Exponencial). Na Regressão Logística, a razão entre o tempo paralelo e o sequencial reduz-se de mais de 30 vezes, em 10.000 amostras, para $1{,}92\times$ no Normal e $1{,}40\times$ no Exponencial em 150.000 amostras, sugerindo que o ponto em que a execução paralela passa a superar a sequencial ocorre logo acima do limite superior testado, quando o custo aritmético das 100 iterações compensa o custo fixo de coordenação por rodada do Spark.
+A partir das Figuras \ref{fig:seq_par_nb} e \ref{fig:seq_par_rl}, observa-se que, em 10.000 pontos, as versões sequenciais são mais rápidas nos dois algoritmos ($2{,}60\text{ ms}$ e $2{,}38\text{ ms}$ no Naive Bayes; $13{,}85\text{ ms}$ e $12{,}42\text{ ms}$ na Regressão Logística), por executarem diretamente em memória sem coordenação do Spark. Entretanto, até 150.000 pontos, o tempo sequencial cresce acentuadamente: para $38{,}76\text{ ms}$ ($14{,}9\times$) no Normal e $35{,}85\text{ ms}$ ($15{,}1\times$) no Exponencial no Naive Bayes, e para $292{,}16\text{ ms}$ ($21{,}1\times$) no Normal e $412{,}41\text{ ms}$ ($33{,}2\times$) no Exponencial na Regressão Logística. Como as curvas paralelas têm inclinação bem menor ($1{,}27\times$ a $1{,}66\times$), elas aproximam-se progressivamente das sequenciais: em 150.000 pontos, o tempo total paralelo do Naive Bayes fica próximo do sequencial ($42{,}24\text{ ms}$ contra $38{,}76\text{ ms}$ no Normal; $37{,}96\text{ ms}$ contra $35{,}85\text{ ms}$ no Exponencial) e o \texttt{fit} paralelo já é mais rápido nos dois conjuntos ($31{,}72\text{ ms}$ contra $35{,}76\text{ ms}$ no Normal e $30{,}24\text{ ms}$ contra $33{,}18\text{ ms}$ no Exponencial). Na Regressão Logística, a razão paralelo/sequencial cai de mais de 30 vezes em 10.000 pontos para $1{,}92\times$ no Normal e $1{,}40\times$ no Exponencial em 150.000 pontos, indicando que a execução paralela tende a superar a sequencial em bases logo acima do limite testado.
 
 % ============================================================================
 \section{Conclusões}
 
-Neste trabalho, implementaram-se e avaliaram-se, sob uma interface comum em Scala e Apache Spark (\texttt{Classificador[M]}), dois algoritmos de classificação supervisionada binária com estratégias de paralelização diferentes: o Naive Bayes Gaussiano e a Regressão Logística. O uso do mesmo contrato e do mesmo procedimento experimental, com aquecimento prévio da JVM, materialização dos RDDs via \texttt{localCheckpoint()} e execução sequencial na mesma máquina física, permitiu comparar nas mesmas condições um método de passagem única e um método iterativo.
+Neste trabalho, implementaram-se e avaliaram-se, sob a interface comum \texttt{Classificador[M]} em Scala e Apache Spark, o Naive Bayes Gaussiano e a Regressão Logística. Os testes contra as implementações sequenciais de referência mostraram concordância nas predições sobre 30.000 amostras de teste nos dois conjuntos de dados, com diferenças nos parâmetros restritas ao arredondamento IEEE 754 ($10^{-13}$ a $10^{-16}$). Em desempenho computacional, o custo repetido de coordenação por iteração no Spark foi o principal motivo da diferença entre os algoritmos: em 150.000 registros (\texttt{local[4]}), o Naive Bayes concluiu treino e predição em $38\text{ ms}$ a $42\text{ ms}$, enquanto a Regressão Logística demandou $561\text{ ms}$ a $578\text{ ms}$ (99\% nas 100 iterações de treino). Na predição, o uso de \textit{broadcast} com \texttt{mapPartitions} sem \textit{shuffle} manteve os tempos entre $5\text{ ms}$ e $11\text{ ms}$ em todos os volumes, e a troca de distribuição (Normal para Exponencial) não alterou de modo relevante os tempos de execução, afetando apenas a acurácia.
 
-Os testes comparativos contra as versões sequenciais de referência mostraram concordância nos resultados das duas implementações paralelas, sem divergências nas predições sobre 30.000 amostras de teste nos dois conjuntos de dados e com diferenças numéricas nos parâmetros restritas ao arredondamento em ponto flutuante IEEE 754 (ordem de $10^{-13}$ a $10^{-16}$). Em relação ao desempenho computacional, os resultados obtidos indicam que o custo repetido de coordenação por iteração no Spark foi o principal motivo da diferença de tempo medida: para 150.000 registros em \texttt{local[4]}, o Naive Bayes concluiu treinamento e predição em cerca de $38\text{ ms}$ a $42\text{ ms}$, enquanto a Regressão Logística demandou cerca de $561\text{ ms}$ a $578\text{ ms}$, com aproximadamente 99\% desse tempo concentrado nas 100 iterações do treinamento.
-
-Na etapa de predição, o uso de \textit{broadcast} do modelo combinado a \texttt{mapPartitions}, sem \textit{shuffle}, manteve os tempos entre $5\text{ ms}$ e $11\text{ ms}$ nos dois algoritmos em todos os volumes testados. Verificou-se também que a troca de uma distribuição normal simétrica por uma distribuição exponencial assimétrica não alterou de modo relevante o tempo de execução dos algoritmos, afetando apenas a acurácia de modo semelhante nos dois classificadores.
-
-Todavia, os experimentos foram realizados em uma única máquina com 4 núcleos, com bases de até 150.000 registros de 4 atributos e 100 iterações fixas na Regressão Logística. A comparação contra as versões sequenciais em Scala mostrou que, em volumes pequenos, o custo fixo do Spark supera o ganho do paralelismo, mas a menor inclinação das curvas paralelas aproxima os tempos já em 150.000 pontos (com o \texttt{fit} paralelo do Naive Bayes já mais rápido que o sequencial). Em trabalhos futuros, pode-se avaliar bases maiores e com mais atributos, quando o custo por partição tende a superar o custo fixo do Spark, além de testar parada antecipada na Regressão Logística e variar o número de núcleos em ambiente distribuído.
+Todavia, os testes foram realizados em uma única máquina com 4 núcleos, bases de até 150.000 registros de 4 atributos e 100 iterações fixas na Regressão Logística. A comparação contra o sequencial em Scala mostrou que, em volumes pequenos, o custo fixo do Spark supera o ganho do paralelismo, mas a menor inclinação das curvas paralelas aproxima os tempos já em 150.000 pontos (com o \texttt{fit} paralelo do Naive Bayes já mais rápido). Em trabalhos futuros, pode-se avaliar bases maiores e com mais atributos, testar critérios de parada antecipada na Regressão Logística e variar o número de núcleos em ambiente distribuído.
 
 % ============================================================================
 \newpage
 \section*{Declaração de Uso de IA}
 
 {\sloppy
-Em conformidade com a Seção 5.1 das instruções da disciplina, declara-se que ferramentas de Inteligência Artificial não foram utilizadas na implementação da lógica paralela ou sequencial dos algoritmos de classificação. Na Dupla 1, os módulos \texttt{NaiveBayesFit.scala}, \texttt{NaiveBayesPredict.scala} e \texttt{NaiveBayes.scala}, bem como, na Dupla 2, os módulos \texttt{FuncoesRL.scala}, \texttt{RegressaoLogisticaFit.scala}, \texttt{RegressaoLogisticaPredict.scala} e \texttt{RegressaoLogisticaSequencial.scala}, foram desenvolvidos pelos integrantes do grupo, conforme registrado no histórico de commits do repositório GitHub. O apoio de Inteligência Artificial restringiu-se aos arquivos auxiliares permitidos pela política da disciplina, listados nas Tabelas \ref{tab:uso_ia} e \ref{tab:uso_ia_d2}.
+Em conformidade com a Seção 5.1 das instruções da disciplina, declara-se que ferramentas de Inteligência Artificial não foram utilizadas na implementação da lógica paralela ou sequencial dos algoritmos de classificação. Na Dupla 1, os módulos \texttt{NaiveBayesFit.scala}, \texttt{NaiveBayesPredict.scala} e \texttt{NaiveBayes.scala}, bem como, na Dupla 2, os módulos \texttt{FuncoesRL.scala}, \texttt{RegressaoLogisticaFit.scala}, \texttt{RegressaoLogisticaPredict.scala} e \texttt{RegressaoLogisticaSequencial.scala}, foram desenvolvidos pelos integrantes do grupo, conforme registrado no histórico de commits do repositório GitHub. O apoio de Inteligência Artificial restringiu-se aos arquivos auxiliares permitidos pela política da disciplina, listados nas Tabelas \ref{tab:uso_ia} e \ref{tab:uso_ia_d2}. Adicionalmente, ferramentas de Inteligência Artificial foram utilizadas para apoio na revisão textual deste relatório, responsabilizando-se os autores pelo conteúdo apresentado.
 \par}
 
 \begin{table}[H]
+\caption{Registro dos arquivos auxiliares em que houve apoio de Inteligência Artificial (Dupla 1, Naive Bayes).}
+\label{tab:uso_ia}
 \centering
 \footnotesize
-\renewcommand{\arraystretch}{1.25}
+\renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\scriptsize}p{6.5cm}>{\raggedright\arraybackslash}X@{}}
 \toprule
 \normalsize\textbf{Arquivo(s)} & \normalsize\textbf{Finalidade do uso de IA} \\
 \midrule
 \path{naive-bayes/build.sbt}\newline
 \path{naive-bayes/project/build.properties} & Configuração do ambiente \texttt{sbt}, versões Scala/Spark e parâmetros da JVM para Java 17/21. \\
-\addlinespace[4pt]
+\addlinespace[3pt]
 \path{io-e-contrato/Contrato.scala} & Estruturação inicial das \texttt{case class} e da interface genérica \texttt{Classificador[M]}. \\
-\addlinespace[4pt]
+\addlinespace[3pt]
 \path{io-e-contrato/IOUtils.scala} & Funções auxiliares de leitura inicial dos CSVs, divisão treino/teste e escrita das predições em CSV. \\
-\addlinespace[4pt]
+\addlinespace[3pt]
 \path{naive-bayes/src/main/scala/VerificarAmbiente.scala} & Script de verificação inicial da \texttt{SparkSession} e leitura dos arquivos de dados. \\
-\addlinespace[4pt]
+\addlinespace[3pt]
 \path{naive-bayes/src/main/scala/NaiveBayesTestPredict.scala}\newline
 \path{naive-bayes/src/main/scala/NaiveBayesTestFit.scala}\newline
 \path{naive-bayes/rodar_teste.sh} & Scripts de automação dos testes de validação e registro de histórico em arquivo de texto. \\
-\addlinespace[4pt]
+\addlinespace[3pt]
 \path{naive-bayes/src/main/scala/RunnerBenchmark.scala} & Automação da bateria de testes de escalabilidade (\texttt{10k} a \texttt{150k}), aquecimento da JVM e gravação dos CSVs de tempos. \\
-\addlinespace[4pt]
+\addlinespace[3pt]
 \path{scripts/gerar_graficos.py} & Script Python compartilhado na raiz para geração automatizada dos gráficos de escalabilidade a partir dos CSVs. \\
 \bottomrule
 \end{tabularx}
-\caption{Registro dos arquivos auxiliares em que houve apoio de Inteligência Artificial (Dupla 1, Naive Bayes).}
-\label{tab:uso_ia}
 \end{table}
 
 \begin{table}[H]
+\caption{Registro dos arquivos auxiliares em que houve apoio de Inteligência Artificial (Dupla 2, Regressão Logística).}
+\label{tab:uso_ia_d2}
 \centering
 \footnotesize
-\renewcommand{\arraystretch}{1.25}
+\renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\scriptsize}p{6.5cm}>{\raggedright\arraybackslash}X@{}}
 \toprule
 \normalsize\textbf{Arquivo(s)} & \normalsize\textbf{Finalidade do uso de IA} \\
 \midrule
 \path{regressao-logistica/build.sbt}\newline
 \path{regressao-logistica/project/build.properties} & Configuração do ambiente \texttt{sbt}, versões Scala/Spark e parâmetros da JVM para Java 17/21, no mesmo padrão do Naive Bayes. \\
-\addlinespace[4pt]
+\addlinespace[3pt]
 \path{regressao-logistica/src/main/scala/RunnerBenchmark.scala} & Automação da bateria de testes de escalabilidade (\texttt{10k} a \texttt{150k}), aquecimento da JVM e gravação dos CSVs de tempos. \\
-\addlinespace[4pt]
+\addlinespace[3pt]
 \path{regressao-logistica/src/main/scala/RegressaoLogisticaTestPredict.scala}\newline
 \path{regressao-logistica/src/main/scala/RegressaoLogisticaTestFit.scala} & Scripts de automação dos testes de validação (sequencial e paralelo) e registro do histórico em arquivo de texto. \\
-\addlinespace[4pt]
+\addlinespace[3pt]
 \path{regressao-logistica/src/main/scala/RegressaoLogistica.scala} & Ligação entre a interface \texttt{Classificador[ModeloRL]} e as funções \texttt{fitParalelo} e \texttt{predictParalelo}, apenas delegação sem lógica do algoritmo. \\
 \bottomrule
 \end{tabularx}
-\caption{Registro dos arquivos auxiliares em que houve apoio de Inteligência Artificial (Dupla 2, Regressão Logística).}
-\label{tab:uso_ia_d2}
 \end{table}
 
 % ============================================================================
@@ -496,53 +340,5 @@ ZAHARIA, M.; CHOWDHURY, M.; DAS, T.; DAVE, A.; MA, J.; MCCAULEY, M.; FRANKLIN, M
 In: \textit{USENIX Symposium on Networked Systems Design and Implementation (NSDI)}, 2012.
 
 \end{thebibliography}
-
-% ============================================================================
-\newpage
-\appendix
-\titleformat{\section}{\normalfont\bfseries\uppercase}{APÊNDICE \thesection:}{0.6em}{}
-
-\section{Contrato Compartilhado}
-\label{ap:contrato}
-
-Neste apêndice, apresenta-se o código da interface comum (\texttt{io-e-contrato/Contrato.scala}) utilizada pelas duas duplas para padronizar a representação das amostras, dos modelos treinados e dos métodos \texttt{fit} e \texttt{predict}.
-
-\lstinputlisting[caption={Interface comum e estruturas de dados compartilhadas (\texttt{io-e-contrato/Contrato.scala}).}]{../io-e-contrato/Contrato.scala}
-
-% ============================================================================
-\newpage
-\section{Código do Algoritmo Naive Bayes Gaussiano}
-\label{ap:nb}
-
-Neste apêndice, apresentam-se os módulos de treinamento (\texttt{NaiveBayesFit.scala}), predição (\texttt{NaiveBayesPredict.scala}) e integração ao contrato (\texttt{NaiveBayes.scala}) desenvolvidos pela Dupla 1.
-
-\lstinputlisting[caption={Treinamento paralelo em passagem única e versão sequencial de referência (\texttt{NaiveBayesFit.scala}).}]{../naive-bayes/src/main/scala/NaiveBayesFit.scala}
-
-\lstinputlisting[caption={Predição paralela via \textit{broadcast}, versão sequencial e cálculo de acurácia (\texttt{NaiveBayesPredict.scala}).}]{../naive-bayes/src/main/scala/NaiveBayesPredict.scala}
-
-\lstinputlisting[caption={Integração do Naive Bayes à interface \texttt{Classificador[ModeloNB]} (\texttt{NaiveBayes.scala}).}]{../naive-bayes/src/main/scala/NaiveBayes.scala}
-
-% ============================================================================
-\newpage
-\section{Código do Algoritmo Regressão Logística}
-\label{ap:rl}
-
-{\sloppy
-Neste apêndice, apresentam-se os módulos de funções auxiliares (\texttt{FuncoesRL.scala}), treinamento paralelo (\texttt{RegressaoLogisticaFit.scala}), predição paralela (\texttt{RegressaoLogisticaPredict.scala}), referência sequencial (\texttt{RegressaoLogisticaSequencial.scala}) e integração ao contrato (\texttt{RegressaoLogistica.scala}) desenvolvidos pela Dupla 2.
-\par}
-
-\lstinputlisting[caption={Funções matemáticas auxiliares da Regressão Logística (\texttt{FuncoesRL.scala}).}]{../regressao-logistica/src/main/scala/FuncoesRL.scala}
-
-\newpage
-\lstinputlisting[caption={Treinamento paralelo por Descida do Gradiente em Lote (\texttt{RegressaoLogisticaFit.scala}).}]{../regressao-logistica/src/main/scala/RegressaoLogisticaFit.scala}
-
-\lstinputlisting[caption={Predição paralela via \textit{broadcast} e cálculo de acurácia (\texttt{RegressaoLogisticaPredict.scala}).}]{../regressao-logistica/src/main/scala/RegressaoLogisticaPredict.scala}
-
-\newpage
-\lstinputlisting[caption={Implementação sequencial de referência da Regressão Logística (\texttt{RegressaoLogisticaSequencial.scala}).}]{../regressao-logistica/src/main/scala/RegressaoLogisticaSequencial.scala}
-
-\lstinputlisting[caption={Integração da Regressão Logística à interface \texttt{Classificador[ModeloRL]} (\texttt{RegressaoLogistica.scala}).}]{../regressao-logistica/src/main/scala/RegressaoLogistica.scala}
-
-% ============================================================================
 
 \end{document}
